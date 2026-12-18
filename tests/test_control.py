@@ -146,3 +146,83 @@ async def test_a_change_the_cloud_refuses():
     with pytest.raises(InvalidAnswer, match="not done"):
         await control(ControlCloud({"result": 1}), switch, MAIN, on=False)
     await control(ControlCloud({}), switch, MAIN, on=False)  # no result: fine
+
+
+async def test_a_zones_heating_shift():
+    from aquarea_client.control import set_zone
+
+    fake = ControlCloud()
+    await control(fake, set_zone, MAIN, 1, heat=-3)
+    assert fake.sent() == [
+        {
+            "gwid": "B000000001",
+            "operationMode": 2,
+            "operationStatus": 1,
+            "zoneStatus": [{"zoneId": 1, "operationStatus": 1, "heatSet": -3}],
+            "tankStatus": {"operationStatus": 1},
+        }
+    ]
+
+
+async def test_a_zone_off_switches_the_unit_off_too():
+    from aquarea_client.control import set_zone
+
+    fake = ControlCloud()
+    await control(fake, set_zone, SECONDARY, 1, on=False)
+    (sent,) = fake.sent()
+    assert sent["operationStatus"] == 0
+    assert sent["zoneStatus"] == [{"zoneId": 1, "operationStatus": 0}]
+
+
+async def test_a_zones_cooling_and_water_temperature():
+    from aquarea_client.control import set_zone
+
+    answer = example("status_main.json")
+    answer["status"]["zoneStatus"][0].update(heatMin=20, heatMax=55)
+    direct = parse_status("B000000001", answer)
+    fake = ControlCloud()
+    await control(fake, set_zone, direct, 1, heat=40, cool=18)
+    (sent,) = fake.sent()
+    assert sent["zoneStatus"] == [
+        {"zoneId": 1, "operationStatus": 1, "heatSet": 40, "coolSet": 18}
+    ]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "says"),
+    [
+        ({"heat": 6}, "heating 6: it takes -5 to 5"),
+        ({"cool": 25}, "cooling 25: it takes 5 to 20"),
+        ({}, "nothing to change"),
+    ],
+)
+async def test_a_zone_setting_it_doesnt_take(kwargs, says):
+    from aquarea_client.control import set_zone
+
+    fake = ControlCloud()
+    with pytest.raises(InvalidSetting, match=says):
+        await control(fake, set_zone, MAIN, 1, **kwargs)
+    assert fake.transfer_seen == []
+
+
+async def test_no_such_zone_or_range():
+    from aquarea_client.control import set_zone
+
+    fake = ControlCloud()
+    with pytest.raises(InvalidSetting, match="no zone 2"):
+        await control(fake, set_zone, MAIN, 2, heat=1)
+    answer = example("status_main.json")
+    del answer["status"]["zoneStatus"][0]["heatMin"]
+    with pytest.raises(InvalidSetting, match="no heating range"):
+        await control(fake, set_zone, parse_status("B1", answer), 1, heat=1)
+    assert fake.transfer_seen == []
+
+
+async def test_a_zone_on_while_the_unit_is_off():
+    from aquarea_client.control import set_zone
+
+    off = status_with(operationMode=99)
+    fake = ControlCloud()
+    with pytest.raises(InvalidSetting, match="switch it on"):
+        await control(fake, set_zone, off, 1, on=True)
+    assert fake.transfer_seen == []

@@ -119,3 +119,54 @@ async def switch(
     await update_operation(
         session, status, Operation(mode=mode, on=on, zones=zones, tank_on=now.tank_on)
     )
+
+
+async def set_zone(
+    session: Session,
+    status: Status,
+    zone_id: int,
+    *,
+    on: bool | None = None,
+    heat: int | None = None,
+    cool: int | None = None,
+) -> None:
+    """A zone on or off, and its heating or cooling target (None: as it is).
+
+    heat is a shift of the curve or a water temperature, as the zone is set
+    up (status.Zone.on_curve); either way it must be in the zone's heat_range.
+    Sent in an operation update, with the mode, the other zones and the tank
+    as they are.
+    """
+    zone = next((z for z in status.zones if z.id == zone_id), None)
+    if zone is None:
+        raise InvalidSetting(f"the unit has no zone {zone_id}")
+    for what, value, allowed in (
+        ("heating", heat, zone.heat_range),
+        ("cooling", cool, zone.cool_range),
+    ):
+        if value is None:
+            continue
+        if allowed is None:
+            raise InvalidSetting(
+                f"zone {zone_id} gives no {what} range to check {value}"
+            )
+        if not allowed[0] <= value <= allowed[1]:
+            low, high = allowed
+            raise InvalidSetting(
+                f"zone {zone_id} {what} {value}: it takes {low} to {high}"
+            )
+    if on is None and heat is None and cool is None:
+        raise InvalidSetting("nothing to change")
+    now = operation_now(status)
+    zones = tuple(
+        ZoneUpdate(z.id, z.on if on is None else on, heat, cool)
+        if z.id == zone_id
+        else z
+        for z in now.zones
+    )
+    if now.mode is TimerMode.OFF and any(z.on for z in zones):
+        raise InvalidSetting("the unit is off: switch it on, in a mode, first")
+    operation = Operation(
+        mode=now.mode, on=any(z.on for z in zones), zones=zones, tank_on=now.tank_on
+    )
+    await update_operation(session, status, operation)
