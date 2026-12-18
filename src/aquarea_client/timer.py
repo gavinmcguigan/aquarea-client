@@ -11,6 +11,7 @@ from datetime import time
 from enum import IntEnum
 from typing import Any
 
+from aquarea_client.devices import Device
 from aquarea_client.errors import InvalidAnswer, InvalidWeek
 from aquarea_client.session import Session
 
@@ -72,6 +73,9 @@ class Week:
     days: tuple[tuple[Slot, ...], ...]  # Monday first; each day's changes in order
     ranges: Ranges | None  # None in a favourite, which has no ranges
     raw: dict[str, Any] = field(repr=False, compare=False)
+
+
+WEEKLY_TIMER_SAVE_API = "/remote/v1/api/data/weeklyTimer"
 
 
 def weekly_timer_api(device_id: str) -> str:
@@ -288,3 +292,72 @@ def _slot_problems(
         if not low <= temperature <= high:
             problems.append(f"{where}: tank {temperature} °C, outside {low} to {high}")
     return problems
+
+
+def slot_to_json(slot: Slot) -> dict[str, Any]:
+    """A change as the cloud takes it; fields this library doesn't know kept
+    from what was read."""
+    out = dict(slot.raw)
+    if slot.mode is not None:
+        out["mode"] = int(slot.mode)
+    out["startTime"] = f"{slot.start:%H:%M}"
+    for zone in slot.zones:
+        out[f"zone{zone.id}OnOff"] = 1 if zone.on else 0
+        for key, value in (
+            (f"zone{zone.id}Heat", zone.heat),
+            (f"zone{zone.id}Cool", zone.cool),
+        ):
+            if value is not None:
+                out[key] = value
+    if slot.tank_on is not None:
+        out["tankOnOff"] = 1 if slot.tank_on else 0
+        temperature = slot.tank_temperature
+        out["tankTemperature"] = TANK_UNSET if temperature is None else temperature
+    return dict(sorted(out.items()))  # in the order the cloud sends them
+
+
+def days_to_json(days: tuple[tuple[Slot, ...], ...]) -> list[dict[str, Any]]:
+    """Seven days as the cloud takes them, each padded to six slots with {}."""
+    return [
+        {
+            "patternList": [slot_to_json(s) for s in day]
+            + [{}] * (SLOTS_A_DAY - len(day))
+        }
+        for day in days
+    ]
+
+
+async def save_week(
+    session: Session,
+    device: Device,
+    days: tuple[tuple[Slot, ...], ...],
+    *,
+    on: bool,
+) -> Week:
+    """Save a unit's whole weekly timer, and whether it follows it; the week
+    as read back.
+
+    The unit's week is read first for the values it takes, days checked
+    against them (InvalidWeek, nothing sent, if they don't fit), and the
+    week read back after, to be sure the cloud kept what was sent.
+    """
+    current = await get_week(session, device.id)
+    if current.ranges is None:
+        raise InvalidAnswer("weekly timer", "no ranges to check the week against")
+    check_days(days, current.ranges, zone_ids=device.zone_ids, has_tank=device.has_tank)
+    answer = await session.transfer(
+        WEEKLY_TIMER_SAVE_API,
+        "POST",
+        {
+            "gwid": device.id,
+            "weeklyTimer": {"operation": 1 if on else 0, "timer": days_to_json(days)},
+        },
+    )
+    if not isinstance(answer, dict) or answer.get("result") != 0:
+        raise InvalidAnswer("weekly timer save", f"not saved: {answer!r}")
+    saved = await get_week(session, device.id)
+    if saved.on != on or saved.days != days:
+        raise InvalidAnswer(
+            "weekly timer save", "the week read back isn't the one sent"
+        )
+    return saved
