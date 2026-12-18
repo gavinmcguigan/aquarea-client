@@ -4,6 +4,10 @@
     aquarea logout           forget the stored tokens
     aquarea devices          the account's Aquarea units
     aquarea status [UNIT]    what each unit (or one, by name or id) is doing now
+    aquarea consumption [UNIT] [WHEN]
+                             electricity used: a day's hours (2026-12-17, the
+                             default today), a month's days (2026-12) or a
+                             year's months (2026)
 
 The email comes from --email or $AQUAREA_EMAIL. The password, asked only
 when signing in needs it, from $AQUAREA_PASSWORD, or typed in.
@@ -13,10 +17,13 @@ import argparse
 import asyncio
 import getpass
 import os
+import re
 import sys
 from collections.abc import Awaitable, Callable, Sequence
+from datetime import date, datetime
 from pathlib import Path
 
+from aquarea_client.consumption import Usage, day_usage, month_usage, year_usage
 from aquarea_client.devices import Device, list_devices
 from aquarea_client.errors import AquareaError
 from aquarea_client.session import LoggedIn, Session
@@ -50,6 +57,12 @@ def parser() -> argparse.ArgumentParser:
     status = commands.add_parser("status", help="what the units are doing now")
     status.add_argument("unit", nargs="?", help="one unit, by its name or id")
     logged_in.append(status)
+    consumption = commands.add_parser("consumption", help="electricity used")
+    consumption.add_argument("unit", nargs="?", help="one unit, by its name or id")
+    consumption.add_argument(
+        "when", nargs="?", help="2026-12-17 (hours), 2026-12 (days) or 2026 (months)"
+    )
+    logged_in.append(consumption)
     for command in logged_in:
         command.add_argument("--email", help="the Panasonic ID email ($AQUAREA_EMAIL)")
     return p
@@ -107,6 +120,86 @@ def pick(units: list[Device], wanted: str | None) -> list[Device]:
         names = ", ".join(u.name or u.id for u in units)
         raise UsageError(f"no unit {wanted!r}; there's {names}")
     return found
+
+
+async def consumption(
+    args: argparse.Namespace, session: Session, how: LoggedIn
+) -> None:
+    unit_arg, when_arg = args.unit, args.when
+    if when_arg is None and unit_arg is not None and _period(unit_arg) is not None:
+        unit_arg, when_arg = None, unit_arg  # aquarea consumption 2026-12
+    today = datetime.now().astimezone().date()
+    period = _period(when_arg) if when_arg else ("day", today)
+    if period is None:
+        raise UsageError(
+            f"{when_arg!r} isn't a day (2026-12-17), month (2026-12) or year (2026)"
+        )
+    kind, when = period
+    units = pick(await list_devices(session), unit_arg)
+    for n, unit in enumerate(units):
+        if n:
+            print()
+        if kind == "day":
+            rows = await day_usage(session, unit.id, when)
+            title, first = f"{when:%-d %b %Y}, by the hour", "Hour"
+            label = "{:%H:%M}"
+        elif kind == "month":
+            rows = await month_usage(session, unit.id, when)
+            title, first, label = f"{when:%B %Y}, by the day", "Day", "{:%a %-d}"
+        else:
+            rows = (await year_usage(session, unit.id, when)).months
+            title, first, label = f"{when:%Y}, by the month", "Month", "{:%b %Y}"
+        print(f"{unit.name or unit.id}, {title}")
+        print_usage(rows, first, label)
+
+
+def _period(text: str) -> tuple[str, date] | None:
+    """('day', the day), ('month', its first day) or ('year', its December)."""
+    for kind, form, pattern in (
+        ("day", "%Y-%m-%d", r"\d{4}-\d{2}-\d{2}"),
+        ("month", "%Y-%m", r"\d{4}-\d{2}"),
+        ("year", "%Y", r"\d{4}"),
+    ):
+        if re.fullmatch(pattern, text):
+            try:
+                when = datetime.strptime(text, form).date()  # noqa: DTZ007 - a date
+            except ValueError:
+                return None
+            return kind, when.replace(month=12) if kind == "year" else when
+    return None
+
+
+def print_usage(rows: list[Usage], first: str, label: str) -> None:
+    header = (first, "Heat", "Cool", "Tank", "Total", "Outdoor")
+    table = [
+        (
+            label.format(row.start),
+            f"{row.heat_kwh:.2f}",
+            f"{row.cool_kwh:.2f}",
+            f"{row.tank_kwh:.2f}",
+            f"{row.total_kwh:.2f}",
+            ""
+            if row.outdoor_temperature is None
+            else f"{row.outdoor_temperature:.1f} °C",
+        )
+        for row in rows
+    ]
+    total = (
+        "Total",
+        f"{sum(r.heat_kwh for r in rows):.2f}",
+        f"{sum(r.cool_kwh for r in rows):.2f}",
+        f"{sum(r.tank_kwh for r in rows):.2f}",
+        f"{sum(r.total_kwh for r in rows):.2f}",
+        "kWh",
+    )
+    lines = [header, *table, total]
+    widths = [max(len(line[i]) for line in lines) for i in range(len(header))]
+    for line in lines:
+        cells = [line[0].ljust(widths[0])] + [
+            cell.rjust(width)
+            for cell, width in zip(line[1:5], widths[1:5], strict=True)
+        ]
+        print(("  ".join(cells) + "  " + line[5]).rstrip())
 
 
 MODES = {
@@ -181,7 +274,12 @@ def print_status(unit: Device, s: Status) -> None:
         print(f"  {label:<{width}}  {value}")
 
 
-COMMANDS: dict[str, Command] = {"login": login, "devices": devices, "status": status}
+COMMANDS: dict[str, Command] = {
+    "login": login,
+    "devices": devices,
+    "status": status,
+    "consumption": consumption,
+}
 
 
 async def run(

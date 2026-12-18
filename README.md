@@ -48,11 +48,18 @@ Main
   Tank     on, 49 °C, target 48 °C
   Also     pump on, quiet 1
   Faults   none
+$ aquarea consumption main 2026-12
+Main, December 2026, by the day
+Day      Heat  Cool   Tank  Total  Outdoor
+Tue 1   10.88  0.00   1.26  12.15  10.0 °C
+...
 $ aquarea logout
 Logged out: the stored tokens are gone.
 ```
 
-The password can also come from `$AQUAREA_PASSWORD`. `--store PATH` keeps the
+`aquarea consumption` takes a day (`2026-12-17`, its hours; today by default), a
+month (`2026-12`, its days) or a year (`2026`, its months). The password can
+also come from `$AQUAREA_PASSWORD`. `--store PATH` keeps the
 login somewhere else.
 
 ## What's known about the API

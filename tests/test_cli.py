@@ -159,3 +159,73 @@ def test_a_zone_shows_the_targets_its_mode_uses():
     both = "on, 32 °C, heating +2 on the curve, cooling to 7 °C"
     assert zone_line(zone, Mode.AUTO_HEAT) == both
     assert zone_line(zone, None) == both
+
+
+def with_consumption(answer: dict) -> FakeCloud:
+    from aquarea_client.consumption import CONSUMPTION_API
+
+    return FakeCloud(transfers={CONSUMPTION_API: (200, answer)})
+
+
+async def test_consumption_of_a_day(env, tmp_path, capsys):
+    answer = {
+        "historyDataList": [
+            {"dataTime": "20261217 00", "heatConsumption": 0.061, "outdoorTemp": 10.25},
+            {"dataTime": "20261217 01", "tankConsumption": 1.2, "outdoorTemp": 9.75},
+            {"dataTime": "20261217 02"},
+        ]
+    }
+    argv = ["--store", str(tmp_path / "t.json"), "consumption", "main", "2026-12-17"]
+    code, out, _ = await aquarea(argv, with_consumption(answer), capsys)
+    assert code == 0
+    assert out == (
+        "Main, 17 Dec 2026, by the hour\n"
+        "Hour   Heat  Cool  Tank  Total  Outdoor\n"
+        "00:00  0.06  0.00  0.00   0.06  10.2 °C\n"
+        "01:00  0.00  0.00  1.20   1.20  9.8 °C\n"
+        "02:00  0.00  0.00  0.00   0.00\n"
+        "Total  0.06  0.00  1.20   1.26  kWh\n"
+    )
+
+
+async def test_consumption_of_a_month_for_every_unit(env, tmp_path, capsys):
+    from examples import example
+
+    fake = with_consumption(example("consumption_month_main.json"))
+    argv = ["--store", str(tmp_path / "t.json"), "consumption", "2026-12"]
+    code, out, _ = await aquarea(argv, fake, capsys)
+    assert code == 0
+    assert "Secondary, December 2026, by the day" in out
+    assert "Main, December 2026, by the day" in out
+    assert "Tue 1   10.88  0.00   1.26  12.15  10.0 °C" in out
+    assert [t["bodyParam"]["date"] for t in fake.transfer_seen] == ["20261201"] * 2
+
+
+async def test_consumption_of_a_year(env, tmp_path, capsys):
+    from examples import example
+
+    fake = with_consumption(example("consumption_year_main.json"))
+    argv = ["--store", str(tmp_path / "t.json"), "consumption", "main", "2026"]
+    code, out, _ = await aquarea(argv, fake, capsys)
+    assert code == 0
+    assert out.splitlines()[0] == "Main, 2026, by the month"
+    assert fake.transfer_seen[0]["bodyParam"]["date"] == "20261201"
+
+
+async def test_consumption_today_by_default(env, tmp_path, capsys):
+    from datetime import datetime
+
+    fake = with_consumption({"historyDataList": []})
+    argv = ["--store", str(tmp_path / "t.json"), "consumption", "main"]
+    code, _, _ = await aquarea(argv, fake, capsys)
+    assert code == 0
+    today = datetime.now().astimezone().strftime("%Y%m%d")
+    assert fake.transfer_seen[0]["bodyParam"]["date"] == today
+
+
+@pytest.mark.parametrize("when", ["yesterday", "2026-13", "2026-02-30", "26"])
+async def test_consumption_of_no_such_period(env, tmp_path, capsys, when):
+    argv = ["--store", str(tmp_path / "t.json"), "consumption", "main", when]
+    code, _, err = await aquarea(argv, with_consumption({}), capsys)
+    assert code == 2
+    assert "isn't a day" in err or "no unit" in err
