@@ -1,8 +1,9 @@
 """The aquarea command.
 
-    aquarea login     log in, from the stored tokens if they're still good
-    aquarea logout    forget the stored tokens
-    aquarea devices   the account's Aquarea units
+    aquarea login            log in, from the stored tokens if they're still good
+    aquarea logout           forget the stored tokens
+    aquarea devices          the account's Aquarea units
+    aquarea status [UNIT]    what each unit (or one, by name or id) is doing now
 
 The email comes from --email or $AQUAREA_EMAIL. The password, asked only
 when signing in needs it, from $AQUAREA_PASSWORD, or typed in.
@@ -13,12 +14,13 @@ import asyncio
 import getpass
 import os
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 
 from aquarea_client.devices import Device, list_devices
 from aquarea_client.errors import AquareaError
 from aquarea_client.session import LoggedIn, Session
+from aquarea_client.status import Direction, Mode, Status, Zone, get_status
 from aquarea_client.store import FileTokenStore, default_path
 
 HOW = {
@@ -40,10 +42,15 @@ def parser() -> argparse.ArgumentParser:
         help=f"where the login is kept (default {default_path()})",
     )
     commands = p.add_subparsers(dest="command", required=True)
-    login = commands.add_parser("login", help="log in and count the Aquarea units")
     commands.add_parser("logout", help="forget the stored tokens")
-    devices = commands.add_parser("devices", help="the account's Aquarea units")
-    for command in (login, devices):
+    logged_in = [
+        commands.add_parser("login", help="log in and count the Aquarea units"),
+        commands.add_parser("devices", help="the account's Aquarea units"),
+    ]
+    status = commands.add_parser("status", help="what the units are doing now")
+    status.add_argument("unit", nargs="?", help="one unit, by its name or id")
+    logged_in.append(status)
+    for command in logged_in:
         command.add_argument("--email", help="the Panasonic ID email ($AQUAREA_EMAIL)")
     return p
 
@@ -55,6 +62,126 @@ def ask_password() -> str:
     if not sys.stdin.isatty():
         return ""
     return getpass.getpass("Panasonic ID password: ")
+
+
+class UsageError(Exception):
+    """Something wrong with what was asked, said as it is."""
+
+
+# The commands that need a login
+
+type Command = Callable[[argparse.Namespace, Session, LoggedIn], Awaitable[None]]
+
+
+async def login(args: argparse.Namespace, session: Session, how: LoggedIn) -> None:
+    count = len(await list_devices(session))
+    units = "1 Aquarea unit" if count == 1 else f"{count} Aquarea units"
+    print(f"Logged in {HOW[how]}: {units}.")
+
+
+async def devices(args: argparse.Namespace, session: Session, how: LoggedIn) -> None:
+    units = await list_devices(session)
+    width = max((len(unit.name) for unit in units), default=0)
+    for unit in units:
+        tank = "tank" if unit.has_tank else "no tank"
+        zones = ", ".join(str(zone) for zone in unit.zone_ids) or "none"
+        print(f"{unit.name:<{width}}  {unit.id}  {tank}, zones {zones}")
+
+
+async def status(args: argparse.Namespace, session: Session, how: LoggedIn) -> None:
+    units = pick(await list_devices(session), args.unit)
+    for n, unit in enumerate(units):
+        if n:
+            print()
+        print_status(unit, await get_status(session, unit.id))
+
+
+def pick(units: list[Device], wanted: str | None) -> list[Device]:
+    """All the units, or the one named (by name, any case, or id)."""
+    if wanted is None:
+        return units
+    found = [
+        u for u in units if wanted in (u.id, u.name) or wanted.lower() == u.name.lower()
+    ]
+    if not found:
+        names = ", ".join(u.name or u.id for u in units)
+        raise UsageError(f"no unit {wanted!r}; there's {names}")
+    return found
+
+
+MODES = {
+    Mode.OFF: "off",
+    Mode.HEAT: "heat",
+    Mode.COOL: "cool",
+    Mode.AUTO_HEAT: "auto (heating)",
+    Mode.AUTO_COOL: "auto (cooling)",
+}
+DIRECTIONS = {
+    Direction.IDLE: "idle",
+    Direction.ZONES: "water to the zones",
+    Direction.TANK: "heating the tank",
+}
+
+
+def degrees(value: int | None) -> str:
+    return "no reading" if value is None else f"{value} °C"
+
+
+HEATING = {Mode.HEAT, Mode.AUTO_HEAT, Mode.AUTO_COOL, Mode.OFF, None}
+COOLING = {Mode.COOL, Mode.AUTO_HEAT, Mode.AUTO_COOL, Mode.OFF, None}
+
+
+def zone_line(zone: Zone, mode: Mode | None) -> str:
+    """The zone, with the targets its mode uses (both when off or auto)."""
+    parts = ["on" if zone.on else "off", degrees(zone.temperature)]
+    if zone.heat_target is not None and mode in HEATING:
+        if zone.on_curve:
+            parts.append(f"heating {zone.heat_target:+d} on the curve")
+        else:
+            parts.append(f"heating to {zone.heat_target} °C")
+    if zone.cool_target is not None and mode in COOLING:
+        parts.append(f"cooling to {zone.cool_target} °C")
+    return ", ".join(parts)
+
+
+def print_status(unit: Device, s: Status) -> None:
+    rows: list[tuple[str, str]] = []
+    unknown = f"unknown ({s.raw.get('operationMode')})"
+    mode = MODES[s.mode] if s.mode is not None else unknown
+    direction = DIRECTIONS[s.direction] if s.direction is not None else "unknown"
+    rows.append(("Mode", f"{mode}, {direction}"))
+    rows.append(("Outdoor", degrees(s.outdoor_temperature)))
+    for zone in s.zones:
+        rows.append((f"Zone {zone.id}", zone_line(zone, s.mode)))
+    if s.tank is not None:
+        tank = ["on" if s.tank.on else "off", degrees(s.tank.temperature)]
+        if s.tank.target is not None:
+            tank.append(f"target {s.tank.target} °C")
+        rows.append(("Tank", ", ".join(tank)))
+    extras = [f"pump {'on' if s.pump_on else 'off'}"]
+    if s.quiet_mode:
+        extras.append(f"quiet {s.quiet_mode}")
+    for on, what in (
+        (s.defrosting, "defrosting"),
+        (s.force_hot_water, "hot water forced"),
+        (s.force_heater, "heater forced"),
+        (s.holiday, "holiday"),
+        (bool(s.powerful), "powerful"),
+    ):
+        if on:
+            extras.append(what)
+    rows.append(("Also", ", ".join(extras)))
+    faults = "; ".join(f"{f.code} {f.message}".strip() for f in s.faults) or "none"
+    rows.append(("Faults", faults))
+    print(
+        f"{unit.name or unit.id}{'' if s.live else ' (stored, the live read failed)'}"
+    )
+    width = max(len(label) for label, _ in rows)
+    for label, value in rows:
+        print(f"  {label:<{width}}  {value}")
+
+
+COMMANDS: dict[str, Command] = {"login": login, "devices": devices, "status": status}
 
 
 async def run(
@@ -73,26 +200,14 @@ async def run(
     try:
         async with make_session(email, ask_password, store=store) as session:
             how = await session.login()
-            units = await list_devices(session)
+            await COMMANDS[args.command](args, session, how)
+    except UsageError as error:
+        print(f"aquarea: {error}", file=sys.stderr)
+        return 2
     except AquareaError as error:
         print(f"aquarea: {type(error).__name__}: {error}", file=sys.stderr)
         return 1
-    if args.command == "devices":
-        print_devices(units)
-        return 0
-    count = len(units)
-    units_text = "1 Aquarea unit" if count == 1 else f"{count} Aquarea units"
-    print(f"Logged in {HOW[how]}: {units_text}.")
     return 0
-
-
-def print_devices(units: list[Device]) -> None:
-    """One line per unit: its name, id, tank and zones."""
-    width = max((len(unit.name) for unit in units), default=0)
-    for unit in units:
-        tank = "tank" if unit.has_tank else "no tank"
-        zones = ", ".join(str(zone) for zone in unit.zone_ids) or "none"
-        print(f"{unit.name:<{width}}  {unit.id}  {tank}, zones {zones}")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

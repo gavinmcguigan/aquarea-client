@@ -40,6 +40,14 @@ Logged in with the stored tokens: 2 Aquarea units.
 $ aquarea devices
 Secondary  B000000002  no tank, zones 1
 Main       B000000001  tank, zones 1
+$ aquarea status main
+Main
+  Mode     heat, water to the zones
+  Outdoor  12 °C
+  Zone 1   on, 32 °C, heating +2 on the curve
+  Tank     on, 49 °C, target 48 °C
+  Also     pump on, quiet 1
+  Faults   none
 $ aquarea logout
 Logged out: the stored tokens are gone.
 ```

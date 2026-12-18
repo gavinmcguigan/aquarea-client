@@ -90,3 +90,72 @@ async def test_devices_one_line_each(env, tmp_path, capsys):
         "Secondary  B000000002  no tank, zones 1\n"
         "Main       B000000001  tank, zones 1\n"
     )
+
+
+def with_status() -> FakeCloud:
+    from aquarea_client.status import device_status_api
+    from examples import example
+
+    return FakeCloud(
+        transfers={
+            device_status_api("B000000001", live=True): (
+                200,
+                example("status_main.json"),
+            ),
+            device_status_api("B000000002", live=True): (
+                200,
+                example("status_secondary.json"),
+            ),
+        }
+    )
+
+
+async def test_status_of_every_unit(env, tmp_path, capsys):
+    argv = ["--store", str(tmp_path / "t.json"), "status"]
+    code, out, _ = await aquarea(argv, with_status(), capsys)
+    assert code == 0
+    assert out == (
+        "Secondary\n"
+        "  Mode     heat, water to the zones\n"
+        "  Outdoor  12 °C\n"
+        "  Zone 1   on, 33 °C, heating +2 on the curve\n"
+        "  Also     pump on, quiet 1\n"
+        "  Faults   none\n"
+        "\n"
+        "Main\n"
+        "  Mode     heat, water to the zones\n"
+        "  Outdoor  12 °C\n"
+        "  Zone 1   on, 32 °C, heating +2 on the curve\n"
+        "  Tank     on, 49 °C, target 48 °C\n"
+        "  Also     pump on, quiet 1\n"
+        "  Faults   none\n"
+    )
+
+
+@pytest.mark.parametrize("unit", ["main", "Main", "B000000001"])
+async def test_status_of_one_unit(env, tmp_path, capsys, unit):
+    argv = ["--store", str(tmp_path / "t.json"), "status", unit]
+    code, out, _ = await aquarea(argv, with_status(), capsys)
+    assert code == 0
+    assert out.splitlines()[0] == "Main"
+    assert "Secondary" not in out
+
+
+async def test_status_of_no_such_unit(env, tmp_path, capsys):
+    argv = ["--store", str(tmp_path / "t.json"), "status", "attic"]
+    code, _, err = await aquarea(argv, with_status(), capsys)
+    assert code == 2
+    assert err == "aquarea: no unit 'attic'; there's Secondary, Main\n"
+
+
+def test_a_zone_shows_the_targets_its_mode_uses():
+    from aquarea_client.cli import zone_line
+    from aquarea_client.status import Mode, parse_status
+    from examples import example
+
+    (zone,) = parse_status("B1", example("status_main.json")).zones
+    assert zone_line(zone, Mode.HEAT) == "on, 32 °C, heating +2 on the curve"
+    assert zone_line(zone, Mode.COOL) == "on, 32 °C, cooling to 7 °C"
+    both = "on, 32 °C, heating +2 on the curve, cooling to 7 °C"
+    assert zone_line(zone, Mode.AUTO_HEAT) == both
+    assert zone_line(zone, None) == both
