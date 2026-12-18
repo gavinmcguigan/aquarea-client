@@ -73,6 +73,17 @@ class Zone:
 
 
 @dataclass(frozen=True, slots=True)
+class Tank:
+    """A unit's hot water tank."""
+
+    on: bool
+    temperature: int | None  # °C now; None without a reading
+    target: int | None  # °C
+    range: tuple[int, int] | None  # the targets it takes
+    raw: dict[str, Any] = field(repr=False, compare=False)
+
+
+@dataclass(frozen=True, slots=True)
 class Status:
     device_id: str
     live: bool  # False: the cloud's stored copy, the live read having failed
@@ -88,6 +99,7 @@ class Status:
     holiday: bool  # the holiday timer on
     faults: tuple[Fault, ...]
     zones: tuple[Zone, ...]
+    tank: Tank | None  # None: the unit has no tank
     raw: dict[str, Any] = field(repr=False, compare=False)
 
 
@@ -157,6 +169,19 @@ def _zones(raw: Any) -> tuple[Zone, ...]:
     return tuple(zone for zone in zones if zone is not None)
 
 
+def _tank(raw: Any) -> Tank | None:
+    # A unit without a tank has no tankStatus, or an empty one
+    if not isinstance(raw, dict) or not raw:
+        return None
+    return Tank(
+        on=_int(raw, "operationStatus") == 1,
+        temperature=_temperature(raw, "temperatureNow"),
+        target=_int(raw, "heatSet"),
+        range=_range(raw, "heatMin", "heatMax"),
+        raw=raw,
+    )
+
+
 def parse_status(device_id: str, answer: Any, *, live: bool = True) -> Status:
     """A status answer (see examples/status_main.json) as a Status."""
     raw = answer.get("status") if isinstance(answer, dict) else None
@@ -178,6 +203,7 @@ def parse_status(device_id: str, answer: Any, *, live: bool = True) -> Status:
         holiday=_int(raw, "holidayTimer") == 1,
         faults=_faults(raw.get("faultStatus")),
         zones=_zones(raw.get("zoneStatus")),
+        tank=_tank(raw.get("tankStatus")),
         raw=raw,
     )
 

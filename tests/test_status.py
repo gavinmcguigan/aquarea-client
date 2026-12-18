@@ -181,3 +181,26 @@ def test_odd_zones_passed_over():
     s = status(zoneStatus=[None, {"zoneName": "no id"}, {"zoneId": 2}])
     assert [z.id for z in s.zones] == [2]
     assert status(zoneStatus=None).zones == ()
+
+
+def test_a_real_tank():
+    tank = parse_status(MAIN, example("status_main.json")).tank
+    assert (tank.on, tank.temperature, tank.target, tank.range) == (
+        True,
+        49,
+        48,
+        (40, 65),
+    )
+
+
+def test_no_tank():
+    assert parse_status("B000000002", example("status_secondary.json")).tank is None
+    assert status(tankStatus={}).tank is None
+    assert status(tankStatus=None).tank is None
+
+
+def test_a_tank_off_without_a_reading():
+    tank = status(tankStatus={"operationStatus": 0, "temperatureNow": 126}).tank
+    assert not tank.on
+    assert tank.temperature is None
+    assert tank.target is None and tank.range is None
