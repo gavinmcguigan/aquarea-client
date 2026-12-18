@@ -106,3 +106,43 @@ async def test_get_week_asks_for_the_units_timer():
         await server.close()
     assert len(week.days[0]) == 3
     assert fake.transfer_seen == [{"apiName": api, "requestMethod": "GET"}]
+
+
+def test_real_favourites():
+    from aquarea_client.timer import parse_favourites
+
+    (favourite,) = parse_favourites(example("favorite_timer_secondary.json"))
+    assert favourite.name == "Schedule 1"
+    assert len(favourite.days) == 7
+    first = favourite.days[0][0]
+    # Saved when the zone heated direct: water temperatures, not shifts
+    assert (first.start, first.zones[0].heat) == (time(0, 0), 35)
+
+
+def test_no_favourites():
+    from aquarea_client.timer import parse_favourites
+
+    assert parse_favourites({"favoriteTimerList": []}) == []
+    assert parse_favourites({}) == []
+    assert parse_favourites({"favoriteTimerList": [None]}) == []
+    with pytest.raises(InvalidAnswer):
+        parse_favourites({"favoriteTimerList": {}})
+    with pytest.raises(InvalidAnswer, match="seven days"):
+        parse_favourites({"favoriteTimerList": [{"name": "x", "weeklyTimerList": []}]})
+
+
+async def test_get_favourites_asks_for_them():
+    from aquarea_client.timer import favourites_api, get_favourites
+
+    api = favourites_api("B000000002")
+    assert api == "/remote/v1/api/data/weeklyTimer/favoriteTimer?gwid=B000000002"
+    fake = FakeCloud(transfers={api: (200, example("favorite_timer_secondary.json"))})
+    server, base = await start(fake)
+    try:
+        async with Session(
+            EMAIL, None, store=stored(), auth_base=base, cloud_base=base
+        ) as session:
+            favourites = await get_favourites(session, "B000000002")
+    finally:
+        await server.close()
+    assert [f.name for f in favourites] == ["Schedule 1"]

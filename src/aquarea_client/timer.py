@@ -181,3 +181,43 @@ def parse_week(answer: Any) -> Week:
 async def get_week(session: Session, device_id: str) -> Week:
     """A unit's weekly timer, and the values it takes."""
     return parse_week(await session.transfer(weekly_timer_api(device_id)))
+
+
+@dataclass(frozen=True, slots=True)
+class Favourite:
+    """A weekly timer saved under a name, to be put back later."""
+
+    name: str
+    days: tuple[tuple[Slot, ...], ...]  # Monday first
+    raw: dict[str, Any] = field(repr=False, compare=False)
+
+
+def favourites_api(device_id: str) -> str:
+    return f"/remote/v1/api/data/weeklyTimer/favoriteTimer?gwid={device_id}"
+
+
+def parse_favourites(answer: Any) -> list[Favourite]:
+    """A favourites answer (see examples/favorite_timer_secondary.json)."""
+    raw = answer.get("favoriteTimerList") if isinstance(answer, dict) else None
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise InvalidAnswer("favourite timers", "favoriteTimerList isn't a list")
+    favourites = []
+    for favourite in raw:
+        if not isinstance(favourite, dict):
+            continue
+        name = favourite.get("name")
+        favourites.append(
+            Favourite(
+                name=name if isinstance(name, str) else "",
+                days=parse_days(favourite.get("weeklyTimerList")),
+                raw=favourite,
+            )
+        )
+    return favourites
+
+
+async def get_favourites(session: Session, device_id: str) -> list[Favourite]:
+    """A unit's saved weekly timers."""
+    return parse_favourites(await session.transfer(favourites_api(device_id)))
