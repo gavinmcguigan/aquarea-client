@@ -80,3 +80,13 @@ async def test_login_email_from_the_option(env, tmp_path, capsys):
     argv = ["--store", str(tmp_path / "t.json"), "login", "--email", EMAIL]
     code, _, _ = await aquarea(argv, FakeCloud(), capsys)
     assert code == 0
+
+
+async def test_devices_one_line_each(env, tmp_path, capsys):
+    argv = ["--store", str(tmp_path / "t.json"), "devices"]
+    code, out, _ = await aquarea(argv, FakeCloud(), capsys)
+    assert code == 0
+    assert out == (
+        "Secondary  B000000002  no tank, zones 1\n"
+        "Main       B000000001  tank, zones 1\n"
+    )

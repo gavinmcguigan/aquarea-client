@@ -1,0 +1,60 @@
+{
+  "a2wStatus": {
+    "statusCode": 200
+  },
+  "uiFlg": false,
+  "groupCount": 1,
+  "groupList": [
+    {
+      "groupId": 1,
+      "groupName": "Home",
+      "pairingList": [],
+      "deviceList": [
+        {
+          "deviceGuid": "B000000002",
+          "deviceType": "2",
+          "deviceName": "Secondary ",
+          "a2wOwnerFlg": true,
+          "dhwFlg": false,
+          "connectionStatus": 0,
+          "operationMode": 1,
+          "zoneStatus": [
+            {
+              "zoneId": 1,
+              "operationStatus": 1,
+              "temperature": 2
+            },
+            {
+              "zoneId": 2
+            }
+          ],
+          "tankStatus": {}
+        },
+        {
+          "deviceGuid": "B000000001",
+          "deviceType": "2",
+          "deviceName": "Main",
+          "a2wOwnerFlg": true,
+          "dhwFlg": false,
+          "connectionStatus": 0,
+          "operationMode": 1,
+          "zoneStatus": [
+            {
+              "zoneId": 1,
+              "operationStatus": 1,
+              "temperature": 2
+            },
+            {
+              "zoneId": 2
+            }
+          ],
+          "tankStatus": {
+            "operationStatus": 1,
+            "temperature": 48,
+            "temperatureNow": 49
+          }
+        }
+      ]
+    }
+  ]
+}

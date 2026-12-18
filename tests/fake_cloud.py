@@ -8,21 +8,16 @@ from aiohttp import web
 from aiohttp.test_utils import TestServer
 from fake_panasonic_id import FakePanasonicId
 
-DEVICE_GROUPS = {
-    "groupList": [
-        {
-            "groupId": 1,
-            "deviceList": [
-                {"deviceGuid": "B000000001", "deviceType": "2", "deviceName": "Main"},
-                {"deviceGuid": "air-con", "deviceType": "1", "deviceName": "Bedroom"},
-            ],
-        },
-        {
-            "groupId": 2,
-            "deviceIdList": [{"deviceGuid": "B000000002", "deviceType": "2"}],
-        },
-    ]
-}
+from examples import example
+
+
+def device_groups() -> dict:
+    """The real device list, with an air conditioner beside the two units."""
+    answer = example("device_group.json")
+    answer["groupList"][0]["deviceList"].append(
+        {"deviceGuid": "air-con", "deviceType": "1", "deviceName": "Bedroom"}
+    )
+    return answer
 
 
 @dataclass
@@ -75,7 +70,7 @@ class FakeCloud(FakePanasonicId):
             return web.Response(
                 status=401, text=json.dumps({"code": 4100, "message": "Token expires"})
             )
-        return web.json_response(DEVICE_GROUPS)
+        return web.json_response(device_groups())
 
     async def transfer(self, request: web.Request) -> web.Response:
         body = await request.json()

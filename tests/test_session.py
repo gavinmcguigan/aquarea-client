@@ -5,6 +5,7 @@ from fake_cloud import FakeCloud, start
 from fake_panasonic_id import EMAIL, PASSWORD
 
 from aquarea_client import AppVersionTooOld, PasswordNeeded, TokenExpired
+from aquarea_client.devices import list_devices
 from aquarea_client.session import LoggedIn, Session
 from aquarea_client.store import MemoryTokenStore, StoredLogin
 from aquarea_client.tokens import Tokens
@@ -37,7 +38,7 @@ async def logged_in(fake, store, password=PASSWORD, *, devices=False):
             EMAIL, password, store=store, auth_base=base, cloud_base=base
         ) as session:
             how = await session.login()
-            found = await session.aquarea_devices() if devices else None
+            found = await list_devices(session) if devices else None
             return how, found
     finally:
         await server.close()
@@ -133,11 +134,6 @@ async def test_app_version_too_old_said_so():
     fake = FakeCloud(client_id_answer=(401, {"code": 4106, "message": "old"}))
     with pytest.raises(AppVersionTooOld):
         await logged_in(fake, MemoryTokenStore())
-
-
-async def test_aquarea_devices_only():
-    _, devices = await logged_in(FakeCloud(), stored(), devices=True)
-    assert [d["deviceGuid"] for d in devices] == ["B000000001", "B000000002"]
 
 
 async def test_requests_carry_the_token_and_client_id():

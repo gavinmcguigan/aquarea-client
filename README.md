@@ -13,12 +13,13 @@ Status: early.
 ## Logging in
 
 ```python
+from aquarea_client.devices import list_devices
 from aquarea_client.session import Session
 from aquarea_client.store import FileTokenStore
 
 async with Session(email, password, store=FileTokenStore()) as session:
     await session.login()
-    devices = await session.aquarea_devices()
+    devices = await list_devices(session)
 ```
 
 A login starts from the store. Expired tokens are refreshed; the password is
@@ -36,6 +37,9 @@ Panasonic ID password:
 Logged in with the password: 2 Aquarea units.
 $ aquarea login
 Logged in with the stored tokens: 2 Aquarea units.
+$ aquarea devices
+Secondary  B000000002  no tank, zones 1
+Main       B000000001  tank, zones 1
 $ aquarea logout
 Logged out: the stored tokens are gone.
 ```

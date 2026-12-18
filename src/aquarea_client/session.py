@@ -2,7 +2,7 @@
 
     async with Session(email, password, store=FileTokenStore()) as session:
         how = await session.login()
-        devices = await session.aquarea_devices()
+        answer = await session.transfer("/remote/v1/api/...")
 
 A login starts from the store. Expired tokens are refreshed; only when there
 are none, or Panasonic ID refuses the refresh, does it sign in with the
@@ -19,7 +19,6 @@ import aiohttp
 from aquarea_client.constants import (
     AUTH_BASE,
     CLOUD_BASE,
-    CLOUD_DEVICE_GROUPS_PATH,
     CLOUD_TRANSFER_PATH,
 )
 from aquarea_client.errors import (
@@ -33,8 +32,6 @@ from aquarea_client.headers import cloud_headers
 from aquarea_client.signin import sign_in
 from aquarea_client.store import MemoryTokenStore, StoredLogin, TokenStore
 from aquarea_client.tokens import exchange_code, refresh, retry_once_on_expired
-
-AQUAREA_DEVICE_TYPE = "2"
 
 
 class LoggedIn(StrEnum):
@@ -227,21 +224,3 @@ class Session:
         if body is not None:
             payload["bodyParam"] = body
         return await self.request("POST", CLOUD_TRANSFER_PATH, payload)
-
-    async def aquarea_devices(self) -> list[dict[str, Any]]:
-        """The account's Aquarea units, as the cloud lists them."""
-        answer = await self.request("GET", CLOUD_DEVICE_GROUPS_PATH)
-        groups = answer.get("groupList") if isinstance(answer, dict) else None
-        if not isinstance(groups, list):
-            raise InvalidAnswer(CLOUD_DEVICE_GROUPS_PATH, "no groupList")
-        devices = []
-        for group in groups:
-            if not isinstance(group, dict):
-                continue
-            for device in group.get("deviceList") or group.get("deviceIdList") or []:
-                if (
-                    isinstance(device, dict)
-                    and device.get("deviceType") == AQUAREA_DEVICE_TYPE
-                ):
-                    devices.append(device)
-        return devices
