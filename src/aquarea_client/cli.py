@@ -13,6 +13,11 @@
     aquarea timer set UNIT FILE [--on | --off] [--yes]
                              save a weekly timer from a file, after showing what
                              changes and asking
+    aquarea set UNIT [--on | --off] [--mode heat|cool|auto]
+    aquarea set UNIT [--zone N] [--heat V] [--cool V]
+    aquarea set UNIT [--tank on|off] [--tank-temperature T] [--force on|off]
+                             change what a unit does now, after showing it and
+                             asking (--yes doesn't ask); one of the three a time
 
 The email comes from --email or $AQUAREA_EMAIL. The password, asked only
 when signing in needs it, from $AQUAREA_PASSWORD, or typed in.
@@ -30,8 +35,9 @@ from datetime import date, datetime
 from pathlib import Path
 
 from aquarea_client.consumption import Usage, day_usage, month_usage, year_usage
+from aquarea_client.control import set_tank, set_zone, switch
 from aquarea_client.devices import Device, list_devices
-from aquarea_client.errors import AquareaError, InvalidWeek
+from aquarea_client.errors import AquareaError, InvalidSetting, InvalidWeek
 from aquarea_client.session import LoggedIn, Session
 from aquarea_client.status import Direction, Mode, Status, Zone, get_status
 from aquarea_client.store import FileTokenStore, default_path
@@ -93,6 +99,20 @@ def parser() -> argparse.ArgumentParser:
     on_off.add_argument("--off", action="store_true", help="the unit ignores its timer")
     save.add_argument("--yes", action="store_true", help="don't ask")
     logged_in.append(save)
+    change = commands.add_parser("set", help="change what a unit does now")
+    change.add_argument("unit", help="the unit, by its name or id")
+    power = change.add_mutually_exclusive_group()
+    power.add_argument("--on", action="store_true", help="the zones on")
+    power.add_argument("--off", action="store_true", help="the zones off")
+    change.add_argument("--mode", choices=["heat", "cool", "auto"], help="with --on")
+    change.add_argument("--zone", type=int, help="which zone (default: its only one)")
+    change.add_argument("--heat", type=int, help="the zone's heating: shift or °C")
+    change.add_argument("--cool", type=int, help="the zone's cooling, °C")
+    change.add_argument("--tank", choices=["on", "off"], help="the tank on or off")
+    change.add_argument("--tank-temperature", type=int, help="the tank's target, °C")
+    change.add_argument("--force", choices=["on", "off"], help="heat the tank now")
+    change.add_argument("--yes", action="store_true", help="don't ask")
+    logged_in.append(change)
     for command in logged_in:
         command.add_argument("--email", help="the Panasonic ID email ($AQUAREA_EMAIL)")
     return p
@@ -382,6 +402,92 @@ def heat_text(zone_id: int, value: int, week: Week) -> str:
     return f"{value:+d}" if heat is not None and heat[0] < 0 else f"{value} °C"
 
 
+REQUEST_MODES = {"heat": TimerMode.HEAT, "cool": TimerMode.COOL, "auto": TimerMode.AUTO}
+
+
+async def set_command(
+    args: argparse.Namespace, session: Session, how: LoggedIn
+) -> None:
+    """One change: the unit (on, off, mode), a zone, or the tank."""
+    given = {
+        "unit": args.on or args.off or args.mode is not None,
+        "zone": any(v is not None for v in (args.zone, args.heat, args.cool)),
+        "tank": any(
+            v is not None for v in (args.tank, args.tank_temperature, args.force)
+        ),
+    }
+    parts = [part for part, yes in given.items() if yes]
+    if not parts:
+        raise UsageError("nothing to change: see aquarea set --help")
+    if len(parts) > 1:
+        raise UsageError(
+            "one at a time: the unit (--on, --off, --mode), a zone, the tank"
+        )
+    if args.mode is not None and not args.on:
+        raise UsageError("--mode goes with --on")
+    (unit,) = pick(await list_devices(session), args.unit)[:1]
+    name = unit.name or unit.id
+    status = await get_status(session, unit.id, stored_if_live_fails=False)
+    what, send = CHANGES[parts[0]](args, session, status)
+    print(f"{name}: {what}")
+    if not args.yes and not confirm(f"Send this to {name}?"):
+        print("Nothing was sent.")
+        return
+    try:
+        await send()
+    except InvalidSetting as error:
+        raise UsageError(f"{error}; nothing was sent") from None
+    print("Sent. The status may take a minute to show it.")
+
+
+type Change = tuple[str, Callable[[], Awaitable[None]]]
+
+
+def unit_change(args: argparse.Namespace, session: Session, status: Status) -> Change:
+    if args.off:
+        return "zones off", lambda: switch(session, status, on=False)
+    mode = REQUEST_MODES.get(args.mode) if args.mode else None
+    what = f"zones on, {args.mode}" if args.mode else "zones on, in its mode"
+    return what, lambda: switch(session, status, on=True, mode=mode)
+
+
+def zone_change(args: argparse.Namespace, session: Session, status: Status) -> Change:
+    if args.zone is not None:
+        zone_id = args.zone
+    elif len(status.zones) == 1:
+        zone_id = status.zones[0].id
+    else:
+        ids = ", ".join(str(z.id) for z in status.zones)
+        raise UsageError(f"which zone? --zone {ids}")
+    bits = []
+    if args.heat is not None:
+        bits.append(f"heating {args.heat}")
+    if args.cool is not None:
+        bits.append(f"cooling {args.cool} °C")
+    what = f"zone {zone_id}: " + (", ".join(bits) or "nothing")
+    return what, lambda: set_zone(
+        session, status, zone_id, heat=args.heat, cool=args.cool
+    )
+
+
+def tank_change(args: argparse.Namespace, session: Session, status: Status) -> Change:
+    bits = []
+    if args.tank is not None:
+        bits.append(f"tank {args.tank}")
+    if args.tank_temperature is not None:
+        bits.append(f"tank to {args.tank_temperature} °C")
+    if args.force is not None:
+        bits.append(f"forcing {args.force}")
+    on = None if args.tank is None else args.tank == "on"
+    force = None if args.force is None else args.force == "on"
+    return ", ".join(bits), lambda: set_tank(
+        session, status, on=on, temperature=args.tank_temperature, force=force
+    )
+
+
+CHANGES = {"unit": unit_change, "zone": zone_change, "tank": tank_change}
+
+
 MODES = {
     Mode.OFF: "off",
     Mode.HEAT: "heat",
@@ -460,6 +566,7 @@ COMMANDS: dict[str, Command] = {
     "status": status,
     "consumption": consumption,
     "timer": timer,
+    "set": set_command,
 }
 
 

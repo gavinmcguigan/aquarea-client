@@ -465,3 +465,122 @@ async def test_timer_set_a_file_it_cant_use(env, tmp_path, capsys, content, says
     code, _, err = await aquarea(argv, TimerCloud(), capsys)
     assert code == 2
     assert says in err
+
+
+class SetCloud(FakeCloud):
+    """Answers a unit's status, and takes changes."""
+
+    def __init__(self) -> None:
+        super().__init__()
+
+    async def transfer(self, request):
+        import json as json_module
+
+        from aiohttp import web
+
+        from examples import example
+
+        body = await request.json()
+        self.transfer_seen.append(body)
+        if body["requestMethod"] == "GET":
+            name = (
+                "status_main.json"
+                if "B000000001" in body["apiName"]
+                else "status_secondary.json"
+            )
+            return web.json_response(example(name))
+        return web.Response(text=json_module.dumps({"result": 0}))
+
+    def sent(self) -> list[dict]:
+        return [
+            t["bodyParam"] for t in self.transfer_seen if t["requestMethod"] == "POST"
+        ]
+
+
+async def setting(tmp_path, capsys, *args):
+    fake = SetCloud()
+    argv = ["--store", str(tmp_path / "t.json"), "set", *args]
+    code, out, err = await aquarea(argv, fake, capsys)
+    return code, out, err, fake
+
+
+async def test_set_the_unit_off(env, tmp_path, capsys):
+    code, out, _, fake = await setting(tmp_path, capsys, "secondary", "--off", "--yes")
+    assert code == 0
+    assert (
+        out == "Secondary: zones off\nSent. The status may take a minute to show it.\n"
+    )
+    assert fake.sent() == [
+        {
+            "gwid": "B000000002",
+            "operationMode": 0,
+            "operationStatus": 0,
+            "zoneStatus": [{"zoneId": 1, "operationStatus": 0}],
+        }
+    ]
+
+
+async def test_set_the_unit_on_cooling(env, tmp_path, capsys):
+    code, out, _, fake = await setting(
+        tmp_path, capsys, "main", "--on", "--mode", "cool", "--yes"
+    )
+    assert code == 0
+    assert out.startswith("Main: zones on, cool\n")
+    assert fake.sent()[0]["operationMode"] == 3
+
+
+async def test_set_a_zones_shift(env, tmp_path, capsys):
+    code, out, _, fake = await setting(
+        tmp_path, capsys, "main", "--heat", "-2", "--yes"
+    )
+    assert code == 0
+    assert out.startswith("Main: zone 1: heating -2\n")
+    assert fake.sent()[0]["zoneStatus"] == [
+        {"zoneId": 1, "operationStatus": 1, "heatSet": -2}
+    ]
+
+
+async def test_set_the_tank(env, tmp_path, capsys):
+    argv = ("main", "--tank-temperature", "50", "--force", "on", "--yes")
+    code, out, _, fake = await setting(tmp_path, capsys, *argv)
+    assert code == 0
+    assert out.startswith("Main: tank to 50 °C, forcing on\n")
+    assert fake.sent() == [
+        {"gwid": "B000000001", "tankStatus": {"heatSet": 50}},
+        {"gwid": "B000000001", "forceDHW": 1},
+    ]
+
+
+async def test_set_asks_and_a_no_sends_nothing(env, tmp_path, capsys):
+    env.setattr("sys.stdin.isatty", lambda: True)
+    env.setattr("builtins.input", lambda question: "")
+    code, out, _, fake = await setting(tmp_path, capsys, "main", "--off")
+    assert code == 0
+    assert out.endswith("Nothing was sent.\n")
+    assert fake.sent() == []
+
+
+@pytest.mark.parametrize(
+    ("args", "says"),
+    [
+        ((), "nothing to change"),
+        (("--off", "--tank", "on"), "one at a time"),
+        (("--mode", "heat"), "--mode goes with --on"),
+        (("--heat", "9", "--yes"), "heating 9: it takes -5 to 5; nothing was sent"),
+        (("--zone", "2", "--heat", "1", "--yes"), "no zone 2"),
+    ],
+)
+async def test_set_refused(env, tmp_path, capsys, args, says):
+    code, _, err, fake = await setting(tmp_path, capsys, "main", *args)
+    assert code == 2
+    assert says in err
+    assert fake.sent() == []
+
+
+async def test_set_a_tank_the_unit_hasnt_got(env, tmp_path, capsys):
+    code, _, err, fake = await setting(
+        tmp_path, capsys, "secondary", "--tank", "on", "--yes"
+    )
+    assert code == 2
+    assert "no tank" in err
+    assert fake.sent() == []

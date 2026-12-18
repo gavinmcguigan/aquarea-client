@@ -69,6 +69,12 @@ change and asking (`--yes` doesn't ask; `--on` or `--off` says whether the unit
 follows it). The week is checked against the values the unit takes first, and
 read back after.
 
+`aquarea set` changes what a unit does now, one thing a time, after showing it
+and asking: the unit (`--on`, `--off`, `--mode heat|cool|auto`), a zone
+(`--heat`, a shift or °C as the zone is set up; `--cool`), or the tank
+(`--tank on|off`, `--tank-temperature`, `--force on|off`). Values are checked
+against the unit's own ranges first; nothing is sent if one doesn't fit.
+
 `aquarea consumption` takes a day (`2026-12-17`, its hours; today by default), a
 month (`2026-12`, its days) or a year (`2026`, its months). The password can
 also come from `$AQUAREA_PASSWORD`. `--store PATH` keeps the
