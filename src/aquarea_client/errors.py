@@ -52,6 +52,10 @@ class InvalidWeek(AquareaError, ValueError):
         super().__init__("; ".join(problems))
 
 
+class InvalidSetting(AquareaError, ValueError):
+    """A setting the unit doesn't take (out of its range, say); nothing was sent."""
+
+
 class ApiError(AquareaError):
     """The cloud answered with one of its error codes."""
 

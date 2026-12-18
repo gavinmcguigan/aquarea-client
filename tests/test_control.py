@@ -1,0 +1,148 @@
+import json
+
+import pytest
+from aiohttp import web
+from fake_cloud import FakeCloud, start
+from fake_panasonic_id import EMAIL
+from test_session import stored
+
+from aquarea_client import InvalidAnswer, InvalidSetting
+from aquarea_client.control import (
+    DEVICES_API,
+    Operation,
+    ZoneUpdate,
+    operation_body,
+    operation_now,
+    switch,
+    update_operation,
+)
+from aquarea_client.session import Session
+from aquarea_client.status import parse_status
+from aquarea_client.timer import TimerMode
+from examples import example
+
+MAIN = parse_status("B000000001", example("status_main.json"))
+SECONDARY = parse_status("B000000002", example("status_secondary.json"))
+
+
+def status_with(base="status_main.json", device="B000000001", **changes):
+    answer = example(base)
+    answer["status"].update(changes)
+    return parse_status(device, answer)
+
+
+class ControlCloud(FakeCloud):
+    def __init__(self, answer=None):
+        super().__init__()
+        self.answer = answer if answer is not None else {"result": 0}
+
+    async def transfer(self, request: web.Request) -> web.Response:
+        body = await request.json()
+        self.transfer_seen.append(body)
+        return web.Response(text=json.dumps(self.answer))
+
+    def sent(self) -> list[dict]:
+        assert all(t["apiName"] == DEVICES_API for t in self.transfer_seen)
+        assert all(t["requestMethod"] == "POST" for t in self.transfer_seen)
+        return [t["bodyParam"] for t in self.transfer_seen]
+
+
+async def control(fake, action, *args, **kwargs):
+    server, base = await start(fake)
+    try:
+        async with Session(
+            EMAIL, None, store=stored(), auth_base=base, cloud_base=base
+        ) as session:
+            await action(session, *args, **kwargs)
+    finally:
+        await server.close()
+
+
+def test_the_operation_now():
+    assert operation_now(MAIN) == Operation(
+        mode=TimerMode.HEAT, on=True, zones=(ZoneUpdate(1, True),), tank_on=True
+    )
+    assert operation_now(SECONDARY).tank_on is None
+
+
+def test_auto_and_off_as_requests_number_them():
+    assert operation_now(status_with(operationMode=3)).mode is TimerMode.AUTO
+    assert operation_now(status_with(operationMode=4)).mode is TimerMode.AUTO
+    assert operation_now(status_with(operationMode=99)).mode is TimerMode.OFF
+    with pytest.raises(InvalidSetting):
+        operation_now(status_with(operationMode=7))
+
+
+def test_the_operation_body():
+    operation = Operation(
+        TimerMode.COOL, True, (ZoneUpdate(1, True, heat=None, cool=18),), False
+    )
+    assert operation_body("B1", operation) == {
+        "gwid": "B1",
+        "operationMode": 3,
+        "operationStatus": 1,
+        "zoneStatus": [{"zoneId": 1, "operationStatus": 1, "coolSet": 18}],
+        "tankStatus": {"operationStatus": 0},
+    }
+    no_tank = Operation(TimerMode.HEAT, False, (ZoneUpdate(1, False),), None)
+    assert "tankStatus" not in operation_body("B2", no_tank)
+
+
+async def test_switch_off_keeps_the_tank():
+    fake = ControlCloud()
+    await control(fake, switch, MAIN, on=False)
+    assert fake.sent() == [
+        {
+            "gwid": "B000000001",
+            "operationMode": 0,
+            "operationStatus": 0,
+            "zoneStatus": [{"zoneId": 1, "operationStatus": 0}],
+            "tankStatus": {"operationStatus": 1},
+        }
+    ]
+
+
+async def test_switch_on_in_its_mode_or_another():
+    fake = ControlCloud()
+    await control(fake, switch, SECONDARY, on=True)
+    await control(fake, switch, SECONDARY, on=True, mode=TimerMode.COOL)
+    first, second = fake.sent()
+    assert (first["operationMode"], first["operationStatus"]) == (2, 1)
+    assert (second["operationMode"], second["operationStatus"]) == (3, 1)
+    assert first["zoneStatus"] == [{"zoneId": 1, "operationStatus": 1}]
+    assert "tankStatus" not in first
+
+
+async def test_switching_on_a_unit_thats_off_needs_a_mode():
+    off = status_with(operationMode=99)
+    fake = ControlCloud()
+    with pytest.raises(InvalidSetting, match="which mode"):
+        await control(fake, switch, off, on=True)
+    with pytest.raises(InvalidSetting, match="for switching on"):
+        await control(fake, switch, MAIN, on=False, mode=TimerMode.HEAT)
+    assert fake.transfer_seen == []
+
+
+async def test_an_operation_for_zones_or_a_tank_the_unit_hasnt_got():
+    fake = ControlCloud()
+    with pytest.raises(InvalidSetting, match="zones"):
+        await control(
+            fake,
+            update_operation,
+            MAIN,
+            Operation(TimerMode.HEAT, True, (ZoneUpdate(2, True),), True),
+        )
+    with pytest.raises(InvalidSetting, match="no tank"):
+        await control(
+            fake,
+            update_operation,
+            SECONDARY,
+            Operation(TimerMode.HEAT, True, (ZoneUpdate(1, True),), True),
+        )
+    assert fake.transfer_seen == []
+
+
+async def test_a_change_the_cloud_refuses():
+    with pytest.raises(InvalidAnswer, match="not done"):
+        await control(ControlCloud({"result": 1}), switch, MAIN, on=False)
+    await control(ControlCloud({}), switch, MAIN, on=False)  # no result: fine
