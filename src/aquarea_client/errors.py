@@ -44,6 +44,14 @@ class RefreshRefused(AquareaError):
     """Panasonic ID wouldn't refresh the tokens; sign in again with the password."""
 
 
+class InvalidWeek(AquareaError, ValueError):
+    """A weekly timer that can't be sent as it is; problems says why, each."""
+
+    def __init__(self, problems: list[str]) -> None:
+        self.problems = problems
+        super().__init__("; ".join(problems))
+
+
 class ApiError(AquareaError):
     """The cloud answered with one of its error codes."""
 

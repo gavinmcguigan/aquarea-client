@@ -11,7 +11,7 @@ from datetime import time
 from enum import IntEnum
 from typing import Any
 
-from aquarea_client.errors import InvalidAnswer
+from aquarea_client.errors import InvalidAnswer, InvalidWeek
 from aquarea_client.session import Session
 
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -48,7 +48,7 @@ class Slot:
     zones: tuple[SlotZone, ...]
     tank_on: bool | None  # None: the unit has no tank
     tank_temperature: int | None  # °C; None leaves it as it is
-    raw: dict[str, Any] = field(repr=False, compare=False)
+    raw: dict[str, Any] = field(default_factory=dict, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -221,3 +221,70 @@ def parse_favourites(answer: Any) -> list[Favourite]:
 async def get_favourites(session: Session, device_id: str) -> list[Favourite]:
     """A unit's saved weekly timers."""
     return parse_favourites(await session.transfer(favourites_api(device_id)))
+
+
+def check_days(
+    days: tuple[tuple[Slot, ...], ...],
+    ranges: Ranges,
+    *,
+    zone_ids: tuple[int, ...],
+    has_tank: bool,
+) -> None:
+    """Raise InvalidWeek, naming every problem, unless days can be sent as they
+    are to a unit with these zones, tank and ranges (from get_week)."""
+    problems: list[str] = []
+    if len(days) != len(DAYS):
+        raise InvalidWeek([f"a week has seven days, not {len(days)}"])
+    zone_ranges = {zone.id: zone for zone in ranges.zones}
+    for day_name, slots in zip(DAYS, days, strict=True):
+        if len(slots) > SLOTS_A_DAY:
+            problems.append(f"{day_name}: {len(slots)} changes, at most {SLOTS_A_DAY}")
+        starts = [slot.start for slot in slots]
+        if starts != sorted(set(starts)):
+            problems.append(f"{day_name}: the start times aren't in order, or repeat")
+        for slot in slots:
+            where = f"{day_name} {slot.start:%H:%M}"
+            problems += _slot_problems(
+                slot, where, zone_ranges, zone_ids, has_tank, ranges
+            )
+    if problems:
+        raise InvalidWeek(problems)
+
+
+def _slot_problems(
+    slot: Slot,
+    where: str,
+    zone_ranges: dict[int, ZoneRange],
+    zone_ids: tuple[int, ...],
+    has_tank: bool,
+    ranges: Ranges,
+) -> list[str]:
+    problems = []
+    if slot.mode is None:
+        problems.append(f"{where}: no mode")
+    if slot.start.second or slot.start.microsecond:
+        problems.append(f"{where}: to the minute, no seconds")
+    if tuple(zone.id for zone in slot.zones) != zone_ids:
+        names = ", ".join(str(z) for z in zone_ids)
+        problems.append(f"{where}: needs zones {names}, each once, in order")
+    for zone in slot.zones:
+        limits = zone_ranges.get(zone.id)
+        for what, value, allowed in (
+            ("heating", zone.heat, limits.heat if limits else None),
+            ("cooling", zone.cool, limits.cool if limits else None),
+        ):
+            if value is not None and allowed and not allowed[0] <= value <= allowed[1]:
+                low, high = allowed
+                problems.append(
+                    f"{where}: zone {zone.id} {what} {value}, outside {low} to {high}"
+                )
+    if has_tank and slot.tank_on is None:
+        problems.append(f"{where}: says nothing of the tank")
+    if not has_tank and (slot.tank_on is not None or slot.tank_temperature is not None):
+        problems.append(f"{where}: sets a tank the unit hasn't got")
+    temperature = slot.tank_temperature
+    if has_tank and temperature is not None and ranges.tank:
+        low, high = ranges.tank
+        if not low <= temperature <= high:
+            problems.append(f"{where}: tank {temperature} °C, outside {low} to {high}")
+    return problems
