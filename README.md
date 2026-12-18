@@ -10,6 +10,39 @@ other clients don't cover.
 
 Status: early.
 
+## Logging in
+
+```python
+from aquarea_client.session import Session
+from aquarea_client.store import FileTokenStore
+
+async with Session(email, password, store=FileTokenStore()) as session:
+    await session.login()
+    devices = await session.aquarea_devices()
+```
+
+A login starts from the store. Expired tokens are refreshed; the password is
+used only when there are none, or Panasonic ID refuses the refresh. The
+password may be a function, asked only then. `FileTokenStore` keeps the login
+in `~/.config/aquarea-client/tokens.json`, readable only by you; any object
+with `load`, `save` and `clear` can stand in for it.
+
+## Command line
+
+```console
+$ export AQUAREA_EMAIL=you@example.com
+$ aquarea login
+Panasonic ID password:
+Logged in with the password: 2 Aquarea units.
+$ aquarea login
+Logged in with the stored tokens: 2 Aquarea units.
+$ aquarea logout
+Logged out: the stored tokens are gone.
+```
+
+The password can also come from `$AQUAREA_PASSWORD`. `--store PATH` keeps the
+login somewhere else.
+
 ## What's known about the API
 
 Every request goes through one route, `POST https://accsmart.panasonic.com/remote/v1/app/common/transfer`,

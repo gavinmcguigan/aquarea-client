@@ -36,6 +36,10 @@ class LoginRefused(AquareaError):
     """Panasonic ID turned the sign-in down, usually a wrong email or password."""
 
 
+class PasswordNeeded(AquareaError):
+    """Signing in needs the password, and none was given."""
+
+
 class RefreshRefused(AquareaError):
     """Panasonic ID wouldn't refresh the tokens; sign in again with the password."""
 
