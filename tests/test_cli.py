@@ -229,3 +229,68 @@ async def test_consumption_of_no_such_period(env, tmp_path, capsys, when):
     code, _, err = await aquarea(argv, with_consumption({}), capsys)
     assert code == 2
     assert "isn't a day" in err or "no unit" in err
+
+
+def with_timers(main: dict | None = None) -> FakeCloud:
+    from aquarea_client.timer import weekly_timer_api
+    from examples import example
+
+    return FakeCloud(
+        transfers={
+            weekly_timer_api("B000000001"): (
+                200,
+                main or example("weekly_timer_main.json"),
+            ),
+            weekly_timer_api("B000000002"): (
+                200,
+                example("weekly_timer_secondary.json"),
+            ),
+        }
+    )
+
+
+async def test_timer_show(env, tmp_path, capsys):
+    argv = ["--store", str(tmp_path / "t.json"), "timer", "show"]
+    code, out, _ = await aquarea(argv, with_timers(), capsys)
+    assert code == 0
+    assert out == (
+        "Secondary: timer off\n"
+        "  Monday to Sunday\n"
+        "    11:00  heat, zone 1 on +2\n"
+        "    16:00  heat, zone 1 on +0\n"
+        "\n"
+        "Main: timer off\n"
+        "  Monday to Sunday\n"
+        "    11:00  heat, zone 1 on +2, tank off\n"
+        "    13:30  heat, zone 1 on +2, tank on 46 °C\n"
+        "    16:00  heat, zone 1 on +0, tank off\n"
+    )
+
+
+async def test_timer_show_days_apart_and_water_temperatures(env, tmp_path, capsys):
+    from examples import example
+
+    main = example("weekly_timer_main.json")
+    main["weeklyTimer"]["operation"] = 1
+    days = main["weeklyTimer"]["timer"]
+    days[5]["patternList"] = [{}] * 6  # Saturday: nothing
+    days[6]["patternList"][0]["zone1OnOff"] = 0  # Sunday: the zone off at 11
+    main["status"]["zoneStatus"][0].update(heatMin=20, heatMax=55)
+    for day in days[:5]:
+        day["patternList"][0]["zone1Heat"] = 35
+    argv = ["--store", str(tmp_path / "t.json"), "timer", "show", "main"]
+    code, out, _ = await aquarea(argv, with_timers(main), capsys)
+    assert code == 0
+    assert out == (
+        "Main: timer on\n"
+        "  Monday to Friday\n"
+        "    11:00  heat, zone 1 on 35 °C, tank off\n"
+        "    13:30  heat, zone 1 on 2 °C, tank on 46 °C\n"
+        "    16:00  heat, zone 1 on 0 °C, tank off\n"
+        "  Saturday\n"
+        "    no changes\n"
+        "  Sunday\n"
+        "    11:00  heat, zone 1 off, tank off\n"
+        "    13:30  heat, zone 1 on 2 °C, tank on 46 °C\n"
+        "    16:00  heat, zone 1 on 0 °C, tank off\n"
+    )

@@ -8,6 +8,8 @@
                              electricity used: a day's hours (2026-12-17, the
                              default today), a month's days (2026-12) or a
                              year's months (2026)
+    aquarea timer show [UNIT]
+                             each unit's weekly timer
 
 The email comes from --email or $AQUAREA_EMAIL. The password, asked only
 when signing in needs it, from $AQUAREA_PASSWORD, or typed in.
@@ -29,6 +31,7 @@ from aquarea_client.errors import AquareaError
 from aquarea_client.session import LoggedIn, Session
 from aquarea_client.status import Direction, Mode, Status, Zone, get_status
 from aquarea_client.store import FileTokenStore, default_path
+from aquarea_client.timer import DAYS, Slot, TimerMode, Week, get_week
 
 HOW = {
     LoggedIn.STORED: "with the stored tokens",
@@ -63,6 +66,11 @@ def parser() -> argparse.ArgumentParser:
         "when", nargs="?", help="2026-12-17 (hours), 2026-12 (days) or 2026 (months)"
     )
     logged_in.append(consumption)
+    timer = commands.add_parser("timer", help="the weekly timers")
+    timer_commands = timer.add_subparsers(dest="timer_command", required=True)
+    show = timer_commands.add_parser("show", help="each unit's weekly timer")
+    show.add_argument("unit", nargs="?", help="one unit, by its name or id")
+    logged_in.append(show)
     for command in logged_in:
         command.add_argument("--email", help="the Panasonic ID email ($AQUAREA_EMAIL)")
     return p
@@ -202,6 +210,75 @@ def print_usage(rows: list[Usage], first: str, label: str) -> None:
         print(("  ".join(cells) + "  " + line[5]).rstrip())
 
 
+async def timer(args: argparse.Namespace, session: Session, how: LoggedIn) -> None:
+    units = pick(await list_devices(session), args.unit)
+    for n, unit in enumerate(units):
+        if n:
+            print()
+        week = await get_week(session, unit.id)
+        print(f"{unit.name or unit.id}: timer {'on' if week.on else 'off'}")
+        for line in week_lines(week):
+            print(line)
+
+
+TIMER_MODES = {
+    TimerMode.OFF: "off",
+    TimerMode.HEAT: "heat",
+    TimerMode.COOL: "cool",
+    TimerMode.AUTO: "auto",
+}
+
+
+def week_lines(week: Week) -> list[str]:
+    """The week, days the same as the day before shown together."""
+    lines: list[str] = []
+    start = 0
+    for end in range(1, len(DAYS) + 1):
+        if end < len(DAYS) and week.days[end] == week.days[start]:
+            continue
+        days = DAYS[start] if end - 1 == start else f"{DAYS[start]} to {DAYS[end - 1]}"
+        lines.append(f"  {days}")
+        slots = week.days[start]
+        lines += [f"    {slot_line(slot, week)}" for slot in slots] or [
+            "    no changes"
+        ]
+        start = end
+    return lines
+
+
+def slot_line(slot: Slot, week: Week) -> str:
+    unknown = f"mode {slot.raw.get('mode')}"
+    parts = [TIMER_MODES[slot.mode] if slot.mode is not None else unknown]
+    for zone in slot.zones:
+        text = f"zone {zone.id} {'on' if zone.on else 'off'}"
+        if (
+            zone.on
+            and slot.mode in (TimerMode.HEAT, TimerMode.AUTO)
+            and zone.heat is not None
+        ):
+            text += " " + heat_text(zone.id, zone.heat, week)
+        if (
+            zone.on
+            and slot.mode in (TimerMode.COOL, TimerMode.AUTO)
+            and zone.cool is not None
+        ):
+            text += f" cool {zone.cool} °C"
+        parts.append(text)
+    if slot.tank_on is not None:
+        tank = f"tank {'on' if slot.tank_on else 'off'}"
+        if slot.tank_on and slot.tank_temperature is not None:
+            tank += f" {slot.tank_temperature} °C"
+        parts.append(tank)
+    return f"{slot.start:%H:%M}  " + ", ".join(parts)
+
+
+def heat_text(zone_id: int, value: int, week: Week) -> str:
+    """A shift of the curve if the zone's heating range goes below 0, else °C."""
+    ranges = week.ranges.zones if week.ranges else ()
+    heat = next((r.heat for r in ranges if r.id == zone_id), None)
+    return f"{value:+d}" if heat is not None and heat[0] < 0 else f"{value} °C"
+
+
 MODES = {
     Mode.OFF: "off",
     Mode.HEAT: "heat",
@@ -279,6 +356,7 @@ COMMANDS: dict[str, Command] = {
     "devices": devices,
     "status": status,
     "consumption": consumption,
+    "timer": timer,
 }
 
 

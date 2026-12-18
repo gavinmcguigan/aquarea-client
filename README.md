@@ -53,6 +53,12 @@ Main, December 2026, by the day
 Day      Heat  Cool   Tank  Total  Outdoor
 Tue 1   10.88  0.00   1.26  12.15  10.0 °C
 ...
+$ aquarea timer show main
+Main: timer off
+  Monday to Sunday
+    11:00  heat, zone 1 on +2, tank off
+    13:30  heat, zone 1 on +2, tank on 46 °C
+    16:00  heat, zone 1 on +0, tank off
 $ aquarea logout
 Logged out: the stored tokens are gone.
 ```
