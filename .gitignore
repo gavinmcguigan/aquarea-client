@@ -9,5 +9,7 @@ wheels/
 # Virtual environments
 .venv
 
-# A login kept by the token store, should a copy end up here
+# Logins: the token store's, should a copy end up here, and a .env with the password
 tokens.json
+.env
+.env.*

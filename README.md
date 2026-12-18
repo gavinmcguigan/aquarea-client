@@ -10,6 +10,33 @@ other clients don't cover.
 
 Status: early.
 
+## Your login
+
+You need the Panasonic ID (email and password) you use in the Comfort Cloud app; the
+units must already be added to that account in the app.
+
+The command line reads it from the environment: `AQUAREA_EMAIL` (or `--email`) and
+`AQUAREA_PASSWORD` (or it asks for it, only when it has to sign in). To keep them in a
+file, write a `.env`:
+
+```sh
+AQUAREA_EMAIL=you@example.com
+AQUAREA_PASSWORD=your-password
+```
+
+and load it into your shell before running `aquarea`:
+
+```console
+$ set -a; . ./.env; set +a
+```
+
+Keep it out of version control (`.env` is in this repo's `.gitignore`) and readable only
+by you (`chmod 600 .env`). After the first sign-in the password isn't needed again until
+Panasonic ID refuses to refresh the stored login.
+
+The library itself reads no environment or file: pass the email and password (or a
+function returning the password) to `Session`.
+
 ## Logging in
 
 ```python
@@ -76,9 +103,8 @@ and asking: the unit (`--on`, `--off`, `--mode heat|cool|auto`), a zone
 against the unit's own ranges first; nothing is sent if one doesn't fit.
 
 `aquarea consumption` takes a day (`2026-12-17`, its hours; today by default), a
-month (`2026-12`, its days) or a year (`2026`, its months). The password can
-also come from `$AQUAREA_PASSWORD`. `--store PATH` keeps the
-login somewhere else.
+month (`2026-12`, its days) or a year (`2026`, its months). `--store PATH` keeps
+the login somewhere else.
 
 ## What's known about the API
 
