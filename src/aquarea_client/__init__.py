@@ -6,6 +6,7 @@ from aquarea_client.errors import (
     AquareaError,
     InvalidAnswer,
     LoginRefused,
+    RefreshRefused,
     RequestFailed,
     TokenExpired,
 )
@@ -16,6 +17,7 @@ __all__ = [
     "AquareaError",
     "InvalidAnswer",
     "LoginRefused",
+    "RefreshRefused",
     "RequestFailed",
     "TokenExpired",
 ]
