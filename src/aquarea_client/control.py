@@ -170,3 +170,44 @@ async def set_zone(
         mode=now.mode, on=any(z.on for z in zones), zones=zones, tank_on=now.tank_on
     )
     await update_operation(session, status, operation)
+
+
+async def set_tank(
+    session: Session,
+    status: Status,
+    *,
+    on: bool | None = None,
+    temperature: int | None = None,
+    force: bool | None = None,
+) -> None:
+    """The tank on or off, its temperature, and forcing it to heat now (None:
+    as it is), in that order.
+
+    On/off goes in an operation update, with the mode and zones as they are
+    (the cloud has no request for the tank's on/off alone); the temperature
+    and forcing in requests of their own, forcing last. An operation update
+    ends forcing, so if it was on and stays on it's sent again after.
+    """
+    tank = status.tank
+    if tank is None:
+        raise InvalidSetting("the unit has no tank")
+    if temperature is not None:
+        if tank.range is None:
+            raise InvalidSetting(f"the tank gives no range to check {temperature} °C")
+        low, high = tank.range
+        if not low <= temperature <= high:
+            raise InvalidSetting(f"tank {temperature} °C: it takes {low} to {high}")
+    if on is None and temperature is None and force is None:
+        raise InvalidSetting("nothing to change")
+    forced = status.force_hot_water
+    if on is not None:
+        now = operation_now(status)
+        operation = Operation(now.mode, now.on, now.zones, tank_on=on)
+        await update_operation(session, status, operation)
+    if temperature is not None:
+        await _send(
+            session, {"gwid": status.device_id, "tankStatus": {"heatSet": temperature}}
+        )
+    wanted = force if force is not None else forced
+    if force is not None or (forced and on is not None):
+        await _send(session, {"gwid": status.device_id, "forceDHW": 1 if wanted else 0})

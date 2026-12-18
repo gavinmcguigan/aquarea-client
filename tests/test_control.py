@@ -226,3 +226,78 @@ async def test_a_zone_on_while_the_unit_is_off():
     with pytest.raises(InvalidSetting, match="switch it on"):
         await control(fake, set_zone, off, 1, on=True)
     assert fake.transfer_seen == []
+
+
+async def test_the_tank_off():
+    from aquarea_client.control import set_tank
+
+    fake = ControlCloud()
+    await control(fake, set_tank, MAIN, on=False)
+    assert fake.sent() == [
+        {
+            "gwid": "B000000001",
+            "operationMode": 2,
+            "operationStatus": 1,
+            "zoneStatus": [{"zoneId": 1, "operationStatus": 1}],
+            "tankStatus": {"operationStatus": 0},
+        }
+    ]
+
+
+async def test_the_tanks_temperature_alone():
+    from aquarea_client.control import set_tank
+
+    fake = ControlCloud()
+    await control(fake, set_tank, MAIN, temperature=55)
+    assert fake.sent() == [{"gwid": "B000000001", "tankStatus": {"heatSet": 55}}]
+
+
+async def test_on_temperature_and_force_in_that_order():
+    from aquarea_client.control import set_tank
+
+    fake = ControlCloud()
+    await control(fake, set_tank, MAIN, on=True, temperature=50, force=True)
+    sent = fake.sent()
+    assert sent[0]["tankStatus"] == {"operationStatus": 1}
+    assert sent[1:] == [
+        {"gwid": "B000000001", "tankStatus": {"heatSet": 50}},
+        {"gwid": "B000000001", "forceDHW": 1},
+    ]
+
+
+async def test_forcing_kept_through_an_operation_update():
+    from aquarea_client.control import set_tank
+
+    forced = status_with(forceDHW=1)
+    fake = ControlCloud()
+    await control(fake, set_tank, forced, on=True)
+    assert fake.sent()[-1] == {"gwid": "B000000001", "forceDHW": 1}
+    fake = ControlCloud()
+    await control(fake, set_tank, forced, temperature=50)  # no update: nothing to keep
+    assert fake.sent() == [{"gwid": "B000000001", "tankStatus": {"heatSet": 50}}]
+
+
+async def test_forcing_ended():
+    from aquarea_client.control import set_tank
+
+    fake = ControlCloud()
+    await control(fake, set_tank, status_with(forceDHW=1), force=False)
+    assert fake.sent() == [{"gwid": "B000000001", "forceDHW": 0}]
+
+
+@pytest.mark.parametrize(
+    ("status", "kwargs", "says"),
+    [
+        (SECONDARY, {"on": True}, "no tank"),
+        (MAIN, {"temperature": 70}, "tank 70 °C: it takes 40 to 65"),
+        (MAIN, {"temperature": 39}, "it takes 40 to 65"),
+        (MAIN, {}, "nothing to change"),
+    ],
+)
+async def test_a_tank_setting_it_doesnt_take(status, kwargs, says):
+    from aquarea_client.control import set_tank
+
+    fake = ControlCloud()
+    with pytest.raises(InvalidSetting, match=says):
+        await control(fake, set_tank, status, **kwargs)
+    assert fake.transfer_seen == []
