@@ -13,7 +13,10 @@ from aquarea_client.errors import InvalidAnswer
 from aquarea_client.session import Session
 
 CONSUMPTION_API = "/remote/v1/api/consumption"
-DAY_MODE = 0  # the request's dataMode: a day, by the hour
+# The request's dataMode
+DAY_MODE = 0  # a day, by the hour
+MONTH_MODE = 1  # a month, by the day
+YEAR_MODE = 2  # twelve months, by the month
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,6 +110,28 @@ def parse_hours(answer: Any, tz: tzinfo | None = None) -> list[Usage]:
     return hours
 
 
+def parse_days(answer: Any) -> list[Usage]:
+    """A month's answer (see examples/consumption_month_main.json): its days."""
+    return [_usage(raw, _when(raw, "%Y%m%d").date()) for raw in _entries(answer)]
+
+
+@dataclass(frozen=True, slots=True)
+class Year:
+    """Twelve months, and the same twelve a year before, each by its first day."""
+
+    months: list[Usage]
+    year_before: list[Usage]
+
+
+def parse_months(answer: Any) -> Year:
+    """A year's answer (see examples/consumption_year_main.json)."""
+
+    def months(key: str) -> list[Usage]:
+        return [_usage(raw, _when(raw, "%Y%m").date()) for raw in _entries(answer, key)]
+
+    return Year(months("historyDataList"), months("lastYearHistoryDataList"))
+
+
 async def _ask(
     session: Session, device_id: str, mode: int, day: date, tz: tzinfo | None
 ) -> Any:
@@ -129,3 +154,20 @@ async def day_usage(
     """A unit's electricity on one day, hour by hour (local time in tz; None,
     this computer's zone)."""
     return parse_hours(await _ask(session, device_id, DAY_MODE, day, tz), tz)
+
+
+async def month_usage(
+    session: Session, device_id: str, month: date, tz: tzinfo | None = None
+) -> list[Usage]:
+    """A unit's electricity in the month month falls in, day by day."""
+    first = month.replace(day=1)
+    return parse_days(await _ask(session, device_id, MONTH_MODE, first, tz))
+
+
+async def year_usage(
+    session: Session, device_id: str, last_month: date, tz: tzinfo | None = None
+) -> Year:
+    """A unit's electricity in the twelve months ending with the one last_month
+    falls in, month by month, and in the twelve before them."""
+    first = last_month.replace(day=1)
+    return parse_months(await _ask(session, device_id, YEAR_MODE, first, tz))
