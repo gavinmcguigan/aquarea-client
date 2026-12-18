@@ -14,9 +14,10 @@ AUTH_TOKEN: Final = f"{AUTH_BASE}/oauth/token"
 # Comfort Cloud, which holds the heat pumps
 CLOUD_BASE: Final = "https://accsmart.panasonic.com"
 CLOUD_LOGIN: Final = f"{CLOUD_BASE}/auth/v2/login"
-# Every Aquarea request goes through this one address,
+# Every Aquarea request goes through this one path,
 # naming the real one in its body
-CLOUD_TRANSFER: Final = f"{CLOUD_BASE}/remote/v1/app/common/transfer"
+CLOUD_TRANSFER_PATH: Final = "/remote/v1/app/common/transfer"
+CLOUD_DEVICE_GROUPS_PATH: Final = "/device/group"
 
 # The app's identity with Panasonic ID
 APP_CLIENT_ID: Final = "Xmy6xIYIitMxngjB2rHvlm6HSDNnaMJx"

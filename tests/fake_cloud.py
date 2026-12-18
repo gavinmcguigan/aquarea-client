@@ -32,6 +32,9 @@ class FakeCloud(FakePanasonicId):
     expired_answers: int = 0  # how many cloud requests to answer with 4100
     client_id_answer: tuple[int, dict] = (200, {"clientId": "client-1"})
     cloud_seen: list[tuple[str, dict]] = field(default_factory=list)
+    # The transfer route's answers, by apiName: (status, answer)
+    transfers: dict[str, tuple[int, object]] = field(default_factory=dict)
+    transfer_seen: list[dict] = field(default_factory=list)
     token_seen: list[dict] = field(default_factory=list)
 
     def app(self) -> web.Application:
@@ -39,6 +42,7 @@ class FakeCloud(FakePanasonicId):
         app.router.add_post("/oauth/token", self.token)
         app.router.add_post("/auth/v2/login", self.client_id)
         app.router.add_get("/device/group", self.groups)
+        app.router.add_post("/remote/v1/app/common/transfer", self.transfer)
         return app
 
     def paths(self) -> list[str]:
@@ -72,6 +76,14 @@ class FakeCloud(FakePanasonicId):
                 status=401, text=json.dumps({"code": 4100, "message": "Token expires"})
             )
         return web.json_response(DEVICE_GROUPS)
+
+    async def transfer(self, request: web.Request) -> web.Response:
+        body = await request.json()
+        self.transfer_seen.append(body)
+        status, answer = self.transfers.get(
+            body.get("apiName"), (404, {"message": "?"})
+        )
+        return web.Response(status=status, text=json.dumps(answer))
 
 
 async def start(fake: FakeCloud) -> tuple[TestServer, str]:

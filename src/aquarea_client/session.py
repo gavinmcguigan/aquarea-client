@@ -16,7 +16,12 @@ from typing import Any, Self
 
 import aiohttp
 
-from aquarea_client.constants import AUTH_BASE, CLOUD_BASE
+from aquarea_client.constants import (
+    AUTH_BASE,
+    CLOUD_BASE,
+    CLOUD_DEVICE_GROUPS_PATH,
+    CLOUD_TRANSFER_PATH,
+)
 from aquarea_client.errors import (
     ApiError,
     InvalidAnswer,
@@ -207,12 +212,28 @@ class Session:
             raise InvalidAnswer(path, "not JSON")
         return answer
 
+    async def transfer(
+        self, api_name: str, method: str = "GET", body: dict[str, Any] | None = None
+    ) -> Any:
+        """One Aquarea request, by its real name, through the cloud's transfer route.
+
+        api_name is the request's path with its query, e.g.
+        "/remote/v1/api/data/weeklyTimer?gwid=B000000001"; method its own
+        method, GET or POST; body what a POST sends.
+        """
+        if method not in ("GET", "POST"):
+            raise ValueError(f"method must be GET or POST, not {method!r}")
+        payload: dict[str, Any] = {"apiName": api_name, "requestMethod": method}
+        if body is not None:
+            payload["bodyParam"] = body
+        return await self.request("POST", CLOUD_TRANSFER_PATH, payload)
+
     async def aquarea_devices(self) -> list[dict[str, Any]]:
         """The account's Aquarea units, as the cloud lists them."""
-        answer = await self.request("GET", "/device/group")
+        answer = await self.request("GET", CLOUD_DEVICE_GROUPS_PATH)
         groups = answer.get("groupList") if isinstance(answer, dict) else None
         if not isinstance(groups, list):
-            raise InvalidAnswer("/device/group", "no groupList")
+            raise InvalidAnswer(CLOUD_DEVICE_GROUPS_PATH, "no groupList")
         devices = []
         for group in groups:
             if not isinstance(group, dict):
