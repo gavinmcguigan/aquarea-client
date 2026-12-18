@@ -1,0 +1,52 @@
+{
+  "operation": "FFFFFFFF",
+  "ownerFlg": true,
+  "a2wName": "Secondary ",
+  "step2ApplicationStatusFlg": false,
+  "status": {
+    "serviceType": "STD_ADP-TAW1",
+    "uncontrollableTaw1Flg": false,
+    "operationMode": 1,
+    "coolMode": 2,
+    "direction": 1,
+    "quietMode": 1,
+    "powerful": 0,
+    "forceDHW": 0,
+    "forceHeater": 0,
+    "tank": 0,
+    "multiOdConnection": 0,
+    "pumpDuty": 1,
+    "bivalent": 0,
+    "bivalentActual": 0,
+    "waterPressure": 0,
+    "electricAnode": 0,
+    "deiceStatus": 0,
+    "specialStatus": 0,
+    "outdoorNow": 12,
+    "holidayTimer": 0,
+    "modelSeriesSelection": 2,
+    "standAlone": 0,
+    "controlBox": 0,
+    "externalHeater": 0,
+    "zoneStatus": [
+      {
+        "zoneId": 1,
+        "zoneName": "zone2",
+        "zoneType": 0,
+        "zoneSensor": 0,
+        "operationStatus": 1,
+        "temperatureNow": 33,
+        "heatMin": -5,
+        "heatMax": 5,
+        "coolMin": 5,
+        "coolMax": 20,
+        "heatSet": 2,
+        "coolSet": 7,
+        "ecoHeat": -5,
+        "ecoCool": 5,
+        "comfortHeat": 5,
+        "comfortCool": -5
+      }
+    ]
+  }
+}

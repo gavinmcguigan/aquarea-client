@@ -1,0 +1,143 @@
+import pytest
+from fake_cloud import FakeCloud, start
+from fake_panasonic_id import EMAIL
+from test_session import stored
+
+from aquarea_client import ApiError, InvalidAnswer
+from aquarea_client.session import Session
+from aquarea_client.status import (
+    Direction,
+    Fault,
+    Mode,
+    device_status_api,
+    get_status,
+    parse_status,
+)
+from examples import example
+
+MAIN = "B000000001"
+
+
+def status(**changes):
+    answer = example("status_main.json")
+    answer["status"].update(changes)
+    return parse_status(MAIN, answer)
+
+
+def test_a_real_status():
+    s = parse_status(MAIN, example("status_main.json"))
+    assert s.device_id == MAIN
+    assert s.live
+    assert s.mode is Mode.HEAT
+    assert s.direction is Direction.ZONES
+    assert s.outdoor_temperature == 12
+    assert s.pump_on
+    assert s.quiet_mode == 1
+    assert not (s.defrosting or s.force_hot_water or s.force_heater or s.holiday)
+    assert s.powerful == 0
+    assert s.faults == ()
+    assert s.raw["serviceType"] == "STD_ADP-TAW1"
+
+
+@pytest.mark.parametrize(
+    ("value", "mode"),
+    [
+        (0, Mode.OFF),
+        (99, Mode.OFF),
+        (1, Mode.HEAT),
+        (2, Mode.COOL),
+        (3, Mode.AUTO_HEAT),
+        (4, Mode.AUTO_COOL),
+        (7, None),
+        (None, None),
+    ],
+)
+def test_modes(value, mode):
+    assert status(operationMode=value).mode is mode
+
+
+def test_heating_the_tank():
+    assert status(direction=2).direction is Direction.TANK
+    assert status(direction=0).direction is Direction.IDLE
+    assert status(direction=9).direction is None
+
+
+def test_no_outdoor_reading():
+    assert status(outdoorNow=126).outdoor_temperature is None
+    assert status(outdoorNow=None).outdoor_temperature is None
+    assert status(outdoorNow=-3).outdoor_temperature == -3
+
+
+def test_the_flags():
+    s = status(
+        deiceStatus=1, pumpDuty=0, forceDHW=1, forceHeater=1, holidayTimer=1, powerful=2
+    )
+    assert s.defrosting and s.force_hot_water and s.force_heater and s.holiday
+    assert not s.pump_on
+    assert s.powerful == 2
+
+
+def test_faults():
+    s = status(
+        faultStatus=[
+            {"errorCode": "H76", "errorMessage": "Indoor-control panel communication"},
+            None,
+        ]
+    )
+    assert s.faults == (Fault("H76", "Indoor-control panel communication"),)
+
+
+def test_odd_values_not_trusted():
+    s = status(quietMode="2", pumpDuty=True, powerful=None)
+    assert (s.quiet_mode, s.pump_on, s.powerful) == (0, False, 0)
+
+
+@pytest.mark.parametrize("answer", [None, {}, {"status": []}])
+def test_not_a_status(answer):
+    with pytest.raises(InvalidAnswer):
+        parse_status(MAIN, answer)
+
+
+async def fetch(fake, **kwargs):
+    server, base = await start(fake)
+    try:
+        async with Session(
+            EMAIL, None, store=stored(), auth_base=base, cloud_base=base
+        ) as session:
+            return await get_status(session, MAIN, **kwargs)
+    finally:
+        await server.close()
+
+
+LIVE = device_status_api(MAIN, live=True)
+STORED = device_status_api(MAIN, live=False)
+
+
+def test_the_requests():
+    assert LIVE == "/remote/v1/api/devices?gwid=B000000001&deviceDirect=1"
+    assert STORED == "/remote/v1/api/devices?gwid=B000000001&deviceDirect=0"
+
+
+async def test_live():
+    fake = FakeCloud(transfers={LIVE: (200, example("status_main.json"))})
+    s = await fetch(fake)
+    assert s.live
+    assert [t["apiName"] for t in fake.transfer_seen] == [LIVE]
+
+
+async def test_stored_when_live_fails():
+    fake = FakeCloud(
+        transfers={
+            LIVE: (400, {"code": 4008, "message": "no answer from the adaptor"}),
+            STORED: (200, example("status_main.json")),
+        }
+    )
+    s = await fetch(fake)
+    assert not s.live
+    assert [t["apiName"] for t in fake.transfer_seen] == [LIVE, STORED]
+
+
+async def test_no_stored_when_asked_not_to():
+    fake = FakeCloud(transfers={LIVE: (400, {"code": 4008, "message": "x"})})
+    with pytest.raises(ApiError):
+        await fetch(fake, stored_if_live_fails=False)

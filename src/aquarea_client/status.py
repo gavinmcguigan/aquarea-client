@@ -1,0 +1,133 @@
+"""A unit's status: what it's doing now, as the cloud reports it.
+
+The status is asked of the unit's adaptor directly ("live"). If that fails,
+the cloud still has the last status the adaptor sent, possibly out of date;
+get_status falls back to it and says so (Status.live).
+"""
+
+import logging
+from dataclasses import dataclass, field
+from enum import IntEnum
+from typing import Any
+
+from aquarea_client.errors import AquareaError, InvalidAnswer
+from aquarea_client.session import Session
+
+logger = logging.getLogger(__name__)
+
+NO_READING = 126  # what the cloud sends for a temperature it hasn't got
+MODE_OFF = 99  # what the cloud sends as the mode of a unit that's off
+
+
+class Mode(IntEnum):
+    """The mode selected on the unit (in a status; requests number them otherwise)."""
+
+    OFF = 0
+    HEAT = 1
+    COOL = 2
+    AUTO_HEAT = 3  # auto, heating now
+    AUTO_COOL = 4  # auto, cooling now
+
+
+class Direction(IntEnum):
+    """Where the unit's water is going now."""
+
+    IDLE = 0
+    ZONES = 1  # heating or cooling the zones
+    TANK = 2  # heating the hot water tank
+
+
+@dataclass(frozen=True, slots=True)
+class Fault:
+    code: str
+    message: str
+
+
+@dataclass(frozen=True, slots=True)
+class Status:
+    device_id: str
+    live: bool  # False: the cloud's stored copy, the live read having failed
+    mode: Mode | None  # None: a number this library doesn't know (see raw)
+    direction: Direction | None
+    outdoor_temperature: int | None  # °C; None without a reading
+    defrosting: bool
+    pump_on: bool
+    quiet_mode: int  # 0 off, 1 to 3 quieter
+    powerful: int  # 0 off, else how long it's been asked to run harder
+    force_hot_water: bool  # the tank heated now, whatever the schedule
+    force_heater: bool  # the backup heater forced on
+    holiday: bool  # the holiday timer on
+    faults: tuple[Fault, ...]
+    raw: dict[str, Any] = field(repr=False, compare=False)
+
+
+def device_status_api(device_id: str, live: bool) -> str:
+    # deviceDirect=1 asks the unit's adaptor now; 0 returns what the cloud stored
+    return f"/remote/v1/api/devices?gwid={device_id}&deviceDirect={1 if live else 0}"
+
+
+def _int(raw: dict[str, Any], key: str) -> int | None:
+    value = raw.get(key)
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _temperature(raw: dict[str, Any], key: str) -> int | None:
+    value = _int(raw, key)
+    return None if value == NO_READING else value
+
+
+def _enum[E: IntEnum](kind: type[E], value: int | None) -> E | None:
+    try:
+        return kind(value) if value is not None else None
+    except ValueError:
+        return None
+
+
+def _faults(raw: Any) -> tuple[Fault, ...]:
+    if not isinstance(raw, list):
+        return ()
+    return tuple(
+        Fault(str(fault.get("errorCode", "")), str(fault.get("errorMessage", "")))
+        for fault in raw
+        if isinstance(fault, dict)
+    )
+
+
+def parse_status(device_id: str, answer: Any, *, live: bool = True) -> Status:
+    """A status answer (see examples/status_main.json) as a Status."""
+    raw = answer.get("status") if isinstance(answer, dict) else None
+    if not isinstance(raw, dict):
+        raise InvalidAnswer("status", "no status")
+    mode = _int(raw, "operationMode")
+    return Status(
+        device_id=device_id,
+        live=live,
+        mode=Mode.OFF if mode == MODE_OFF else _enum(Mode, mode),
+        direction=_enum(Direction, _int(raw, "direction")),
+        outdoor_temperature=_temperature(raw, "outdoorNow"),
+        defrosting=_int(raw, "deiceStatus") == 1,
+        pump_on=_int(raw, "pumpDuty") == 1,
+        quiet_mode=_int(raw, "quietMode") or 0,
+        powerful=_int(raw, "powerful") or 0,
+        force_hot_water=_int(raw, "forceDHW") == 1,
+        force_heater=_int(raw, "forceHeater") == 1,
+        holiday=_int(raw, "holidayTimer") == 1,
+        faults=_faults(raw.get("faultStatus")),
+        raw=raw,
+    )
+
+
+async def get_status(
+    session: Session, device_id: str, *, stored_if_live_fails: bool = True
+) -> Status:
+    """A unit's status, live from its adaptor; the cloud's stored copy if that
+    fails (unless stored_if_live_fails is False)."""
+    try:
+        answer = await session.transfer(device_status_api(device_id, live=True))
+        return parse_status(device_id, answer, live=True)
+    except AquareaError as error:
+        if not stored_if_live_fails:
+            raise
+        logger.warning("The live status failed (%s); using the stored one", error)
+    answer = await session.transfer(device_status_api(device_id, live=False))
+    return parse_status(device_id, answer, live=False)
