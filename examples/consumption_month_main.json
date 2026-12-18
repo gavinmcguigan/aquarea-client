@@ -1,0 +1,212 @@
+{
+  "ownerFlg": true,
+  "deviceRegisterTime": "20240101",
+  "elecMeterHp": 0,
+  "multiOdConnection": 0,
+  "historyDataList": [
+    {
+      "dataTime": "20261201",
+      "heatConsumption": 10.885,
+      "coolConsumption": 0,
+      "tankConsumption": 1.261,
+      "outdoorTemp": 10.03125
+    },
+    {
+      "dataTime": "20261202",
+      "heatConsumption": 0.128,
+      "coolConsumption": 0,
+      "tankConsumption": 1.057,
+      "outdoorTemp": 10.052083333333334
+    },
+    {
+      "dataTime": "20261203",
+      "heatConsumption": 0.025,
+      "coolConsumption": 0,
+      "tankConsumption": 1.452,
+      "outdoorTemp": 10.6875
+    },
+    {
+      "dataTime": "20261204",
+      "heatConsumption": 0.052,
+      "coolConsumption": 0,
+      "tankConsumption": 1.213,
+      "outdoorTemp": 11.291666666666666
+    },
+    {
+      "dataTime": "20261205",
+      "heatConsumption": 0.22,
+      "coolConsumption": 0,
+      "tankConsumption": 1.549,
+      "outdoorTemp": 10.333333333333334
+    },
+    {
+      "dataTime": "20261206",
+      "heatConsumption": 0.001,
+      "coolConsumption": 0,
+      "tankConsumption": 1.065,
+      "outdoorTemp": 10.041666666666666
+    },
+    {
+      "dataTime": "20261207",
+      "heatConsumption": 0.002,
+      "coolConsumption": 0,
+      "tankConsumption": 1.382,
+      "outdoorTemp": 12.270833333333334
+    },
+    {
+      "dataTime": "20261208",
+      "heatConsumption": 0.184,
+      "coolConsumption": 0,
+      "tankConsumption": 4.563,
+      "outdoorTemp": 10.864583333333334
+    },
+    {
+      "dataTime": "20261209",
+      "heatConsumption": 0.074,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.625
+    },
+    {
+      "dataTime": "20261210",
+      "heatConsumption": 0.225,
+      "coolConsumption": 0,
+      "tankConsumption": 1.589,
+      "outdoorTemp": 8.84375
+    },
+    {
+      "dataTime": "20261211",
+      "heatConsumption": 0.06,
+      "coolConsumption": 0,
+      "tankConsumption": 1.879,
+      "outdoorTemp": 7.635416666666667
+    },
+    {
+      "dataTime": "20261212",
+      "heatConsumption": 0.082,
+      "coolConsumption": 0,
+      "tankConsumption": 2.223,
+      "outdoorTemp": 7.916666666666667
+    },
+    {
+      "dataTime": "20261213",
+      "heatConsumption": 0.066,
+      "coolConsumption": 0,
+      "tankConsumption": 1.255,
+      "outdoorTemp": 8.916666666666666
+    },
+    {
+      "dataTime": "20261214",
+      "heatConsumption": 0.079,
+      "coolConsumption": 0,
+      "tankConsumption": 1.423,
+      "outdoorTemp": 9.75
+    },
+    {
+      "dataTime": "20261215",
+      "heatConsumption": 0.068,
+      "coolConsumption": 0,
+      "tankConsumption": 4.895,
+      "outdoorTemp": 8.822916666666666
+    },
+    {
+      "dataTime": "20261216",
+      "heatConsumption": 0.002,
+      "coolConsumption": 0,
+      "tankConsumption": 1.471,
+      "outdoorTemp": 8.916666666666666
+    },
+    {
+      "dataTime": "20261217",
+      "heatConsumption": 0.108,
+      "coolConsumption": 0,
+      "tankConsumption": 1.713,
+      "outdoorTemp": 10.604166666666666
+    },
+    {
+      "dataTime": "20261218",
+      "heatConsumption": 0.002,
+      "coolConsumption": 0,
+      "tankConsumption": 1.663,
+      "outdoorTemp": 9.428571428571429
+    },
+    {
+      "dataTime": "20261219",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261220",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261221",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261222",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261223",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261224",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261225",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261226",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261227",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261228",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261229",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261230",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "20261231",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    }
+  ]
+}

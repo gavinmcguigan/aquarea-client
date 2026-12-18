@@ -1,0 +1,176 @@
+{
+  "ownerFlg": true,
+  "deviceRegisterTime": "20240101",
+  "elecMeterHp": 0,
+  "multiOdConnection": 0,
+  "historyDataList": [
+    {
+      "dataTime": "20261217 00",
+      "heatConsumption": 0.238,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.75
+    },
+    {
+      "dataTime": "20261217 01",
+      "heatConsumption": 0.183,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 10
+    },
+    {
+      "dataTime": "20261217 02",
+      "heatConsumption": 0.359,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.75
+    },
+    {
+      "dataTime": "20261217 03",
+      "heatConsumption": 0.345,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.5
+    },
+    {
+      "dataTime": "20261217 04",
+      "heatConsumption": 0.345,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.5
+    },
+    {
+      "dataTime": "20261217 05",
+      "heatConsumption": 0.28,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 10
+    },
+    {
+      "dataTime": "20261217 06",
+      "heatConsumption": 0.291,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9
+    },
+    {
+      "dataTime": "20261217 07",
+      "heatConsumption": 0.525,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 8.5
+    },
+    {
+      "dataTime": "20261217 08",
+      "heatConsumption": 0.51,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 8.25
+    },
+    {
+      "dataTime": "20261217 09",
+      "heatConsumption": 0.306,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.25
+    },
+    {
+      "dataTime": "20261217 10",
+      "heatConsumption": 0.209,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 10
+    },
+    {
+      "dataTime": "20261217 11",
+      "heatConsumption": 0.512,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 10.25
+    },
+    {
+      "dataTime": "20261217 12",
+      "heatConsumption": 0.532,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 11.75
+    },
+    {
+      "dataTime": "20261217 13",
+      "heatConsumption": 1.188,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 8
+    },
+    {
+      "dataTime": "20261217 14",
+      "heatConsumption": 0.64,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 12.75
+    },
+    {
+      "dataTime": "20261217 15",
+      "heatConsumption": 0.461,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 13
+    },
+    {
+      "dataTime": "20261217 16",
+      "heatConsumption": 0.174,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 12.75
+    },
+    {
+      "dataTime": "20261217 17",
+      "heatConsumption": 0.087,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 12
+    },
+    {
+      "dataTime": "20261217 18",
+      "heatConsumption": 0.276,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 11.75
+    },
+    {
+      "dataTime": "20261217 19",
+      "heatConsumption": 0.175,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 11.25
+    },
+    {
+      "dataTime": "20261217 20",
+      "heatConsumption": 0.368,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 10.75
+    },
+    {
+      "dataTime": "20261217 21",
+      "heatConsumption": 0.286,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9.75
+    },
+    {
+      "dataTime": "20261217 22",
+      "heatConsumption": 0.462,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 8.25
+    },
+    {
+      "dataTime": "20261217 23",
+      "heatConsumption": 0.427,
+      "coolConsumption": 0,
+      "tankConsumption": 0,
+      "outdoorTemp": 9
+    }
+  ]
+}

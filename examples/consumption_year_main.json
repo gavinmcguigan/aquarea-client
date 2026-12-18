@@ -1,0 +1,169 @@
+{
+  "ownerFlg": true,
+  "deviceRegisterTime": "20240101",
+  "elecMeterHp": 0,
+  "multiOdConnection": 0,
+  "historyDataList": [
+    {
+      "dataTime": "202502",
+      "heatConsumption": 302.867,
+      "coolConsumption": 0,
+      "tankConsumption": 36.675,
+      "outdoorTemp": 12.246279761904763
+    },
+    {
+      "dataTime": "202503",
+      "heatConsumption": 328.063,
+      "coolConsumption": 0,
+      "tankConsumption": 39.353,
+      "outdoorTemp": 13.472758037225042
+    },
+    {
+      "dataTime": "202504",
+      "heatConsumption": 0.058,
+      "coolConsumption": 0,
+      "tankConsumption": 40.417,
+      "outdoorTemp": 18.831729055258467
+    },
+    {
+      "dataTime": "202505",
+      "heatConsumption": 0.019,
+      "coolConsumption": 48.761,
+      "tankConsumption": 44.966,
+      "outdoorTemp": 24.32470588235294
+    },
+    {
+      "dataTime": "202506",
+      "heatConsumption": 0.055,
+      "coolConsumption": 516.861,
+      "tankConsumption": 36.888,
+      "outdoorTemp": 32.140625
+    },
+    {
+      "dataTime": "202507",
+      "heatConsumption": 0.08,
+      "coolConsumption": 395.505,
+      "tankConsumption": 31.546,
+      "outdoorTemp": 33.263440860215056
+    },
+    {
+      "dataTime": "202508",
+      "heatConsumption": 0.079,
+      "coolConsumption": 391.172,
+      "tankConsumption": 31.108,
+      "outdoorTemp": 32.88172043010753
+    },
+    {
+      "dataTime": "202509",
+      "heatConsumption": 0.061,
+      "coolConsumption": 219.077,
+      "tankConsumption": 34.678,
+      "outdoorTemp": 27.306774306774308
+    },
+    {
+      "dataTime": "202510",
+      "heatConsumption": 0.053,
+      "coolConsumption": 0,
+      "tankConsumption": 28.328,
+      "outdoorTemp": 22.129437869822485
+    },
+    {
+      "dataTime": "202511",
+      "heatConsumption": 191.02,
+      "coolConsumption": 0,
+      "tankConsumption": 43.521,
+      "outdoorTemp": 13.458699472759227
+    },
+    {
+      "dataTime": "202512",
+      "heatConsumption": 462.518,
+      "coolConsumption": 0,
+      "tankConsumption": 40.712,
+      "outdoorTemp": 10.372847011144884
+    },
+    {
+      "dataTime": "202601",
+      "heatConsumption": 501.176,
+      "coolConsumption": 0,
+      "tankConsumption": 46.59,
+      "outdoorTemp": 9.716011042097998
+    }
+  ],
+  "lastYearHistoryDataList": [
+    {
+      "dataTime": "202402",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202403",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202404",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202405",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202406",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202407",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202408",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202409",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202410",
+      "heatConsumption": 0,
+      "coolConsumption": 0,
+      "tankConsumption": 0
+    },
+    {
+      "dataTime": "202411",
+      "heatConsumption": 47.393,
+      "coolConsumption": 0,
+      "tankConsumption": 8.518,
+      "outdoorTemp": 14.74052812858783
+    },
+    {
+      "dataTime": "202412",
+      "heatConsumption": 414.022,
+      "coolConsumption": 0,
+      "tankConsumption": 39.047,
+      "outdoorTemp": 10.281586021505376
+    },
+    {
+      "dataTime": "202501",
+      "heatConsumption": 472.105,
+      "coolConsumption": 0,
+      "tankConsumption": 38.853,
+      "outdoorTemp": 10.666308243727599
+    }
+  ]
+}
