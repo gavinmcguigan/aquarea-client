@@ -1,271 +1,267 @@
 {
-  "apiName": "/remote/v1/api/data/weeklyTimer?gwid=B000000001",
-  "http": 200,
-  "body": {
-    "weeklyTimer": {
-      "operation": 0,
-      "timer": [
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        },
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        },
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        },
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        },
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        },
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        },
-        {
-          "patternList": [
-            {
-              "mode": 2,
-              "startTime": "11:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "13:30",
-              "tankOnOff": 1,
-              "tankTemperature": 46,
-              "zone1Cool": 7,
-              "zone1Heat": 2,
-              "zone1OnOff": 1
-            },
-            {
-              "mode": 2,
-              "startTime": "16:00",
-              "tankOnOff": 0,
-              "tankTemperature": 99,
-              "zone1Cool": 7,
-              "zone1Heat": 0,
-              "zone1OnOff": 1
-            },
-            {},
-            {},
-            {}
-          ]
-        }
-      ]
-    },
-    "status": {
-      "zoneStatus": [
-        {
-          "zoneId": 1,
-          "heatMin": -5,
-          "heatMax": 5,
-          "coolMin": 5,
-          "coolMax": 20
-        },
-        {
-          "zoneId": 2,
-          "heatMin": -5,
-          "heatMax": 5,
-          "coolMin": -5,
-          "coolMax": 5
-        }
-      ],
-      "tankStatus": {
-        "heatMin": 40,
-        "heatMax": 65
+  "weeklyTimer": {
+    "operation": 0,
+    "timer": [
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
+      },
+      {
+        "patternList": [
+          {
+            "mode": 2,
+            "startTime": "11:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "13:30",
+            "tankOnOff": 1,
+            "tankTemperature": 46,
+            "zone1Cool": 7,
+            "zone1Heat": 2,
+            "zone1OnOff": 1
+          },
+          {
+            "mode": 2,
+            "startTime": "16:00",
+            "tankOnOff": 0,
+            "tankTemperature": 99,
+            "zone1Cool": 7,
+            "zone1Heat": 0,
+            "zone1OnOff": 1
+          },
+          {},
+          {},
+          {}
+        ]
       }
+    ]
+  },
+  "status": {
+    "zoneStatus": [
+      {
+        "zoneId": 1,
+        "heatMin": -5,
+        "heatMax": 5,
+        "coolMin": 5,
+        "coolMax": 20
+      },
+      {
+        "zoneId": 2,
+        "heatMin": -5,
+        "heatMax": 5,
+        "coolMin": -5,
+        "coolMax": 5
+      }
+    ],
+    "tankStatus": {
+      "heatMin": 40,
+      "heatMax": 65
     }
   }
 }

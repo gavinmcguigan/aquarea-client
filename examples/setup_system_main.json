@@ -1,22 +1,18 @@
 {
-  "apiName": "/remote/v1/api/setup/system?gwid=B000000001",
-  "http": 200,
-  "body": {
-    "firmwareVersion": "04.13.01",
-    "a2wName": "Main",
-    "zone1Flg": true,
-    "zone2Flg": false,
-    "zoneSensor": 0,
-    "coolMode": 2,
-    "zone1PoolFlg": false,
-    "zone1ExtFlg": false,
-    "ecoHeat": -5,
-    "ecoCool": 5,
-    "comfortHeat": 5,
-    "comfortCool": -5,
-    "zone1Name": "zone1",
-    "allTimezoneTaw2Flg": false,
-    "timezoneId": 26,
-    "summerTimeId": -1
-  }
+  "firmwareVersion": "04.13.01",
+  "a2wName": "Main",
+  "zone1Flg": true,
+  "zone2Flg": false,
+  "zoneSensor": 0,
+  "coolMode": 2,
+  "zone1PoolFlg": false,
+  "zone1ExtFlg": false,
+  "ecoHeat": -5,
+  "ecoCool": 5,
+  "comfortHeat": 5,
+  "comfortCool": -5,
+  "zone1Name": "zone1",
+  "allTimezoneTaw2Flg": false,
+  "timezoneId": 26,
+  "summerTimeId": -1
 }
