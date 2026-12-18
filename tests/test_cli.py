@@ -294,3 +294,174 @@ async def test_timer_show_days_apart_and_water_temperatures(env, tmp_path, capsy
         "    13:30  heat, zone 1 on 2 °C, tank on 46 °C\n"
         "    16:00  heat, zone 1 on 0 °C, tank off\n"
     )
+
+
+async def test_timer_show_json_for_one_unit(env, tmp_path, capsys):
+    import json
+
+    from examples import example
+
+    argv = ["--store", str(tmp_path / "t.json"), "timer", "show", "main", "--json"]
+    code, out, _ = await aquarea(argv, with_timers(), capsys)
+    assert code == 0
+    timer = example("weekly_timer_main.json")["weeklyTimer"]
+    assert json.loads(out) == {"operation": timer["operation"], "timer": timer["timer"]}
+
+
+def week_file(tmp_path, change=None, operation=0):
+    import json
+
+    from examples import example
+
+    timer = example("weekly_timer_main.json")["weeklyTimer"]["timer"]
+    if change:
+        change(timer)
+    path = tmp_path / "week.json"
+    path.write_text(json.dumps({"operation": operation, "timer": timer}))
+    return str(path)
+
+
+def monday_at_ten(timer):
+    timer[0]["patternList"][0]["startTime"] = "10:00"
+
+
+async def test_timer_set_shows_saves_and_reads_back(env, tmp_path, capsys):
+    from test_timer_save import TimerCloud
+
+    fake = TimerCloud()
+    path = week_file(tmp_path, monday_at_ten)
+    argv = [
+        "--store",
+        str(tmp_path / "t.json"),
+        "timer",
+        "set",
+        "main",
+        path,
+        "--on",
+        "--yes",
+    ]
+    code, out, _ = await aquarea(argv, fake, capsys)
+    assert code == 0
+    assert out == (
+        "Main: what would change\n"
+        "  timer off -> on\n"
+        "  Monday\n"
+        "    - 11:00  heat, zone 1 on +2, tank off\n"
+        "    - 13:30  heat, zone 1 on +2, tank on 46 °C\n"
+        "    - 16:00  heat, zone 1 on +0, tank off\n"
+        "    + 10:00  heat, zone 1 on +2, tank off\n"
+        "    + 13:30  heat, zone 1 on +2, tank on 46 °C\n"
+        "    + 16:00  heat, zone 1 on +0, tank off\n"
+        "Saved, and read back the same: Main's timer is on.\n"
+    )
+    assert fake.timer["weeklyTimer"]["operation"] == 1
+
+
+async def test_timer_set_with_nothing_to_change(env, tmp_path, capsys):
+    from test_timer_save import TimerCloud
+
+    fake = TimerCloud()
+    argv = [
+        "--store",
+        str(tmp_path / "t.json"),
+        "timer",
+        "set",
+        "main",
+        week_file(tmp_path),
+    ]
+    code, out, _ = await aquarea(argv, fake, capsys)
+    assert (code, out) == (0, "Main: nothing to change.\n")
+    assert len(fake.transfer_seen) == 1  # read, nothing sent
+
+
+async def test_timer_set_asks_and_a_no_saves_nothing(env, tmp_path, capsys):
+    from test_timer_save import TimerCloud
+
+    env.setattr("sys.stdin.isatty", lambda: True)
+    env.setattr("builtins.input", lambda question: "n")
+    fake = TimerCloud()
+    argv = [
+        "--store",
+        str(tmp_path / "t.json"),
+        "timer",
+        "set",
+        "main",
+        week_file(tmp_path, monday_at_ten),
+    ]
+    code, out, _ = await aquarea(argv, fake, capsys)
+    assert code == 0
+    assert out.endswith("Nothing was saved.\n")
+    assert len(fake.transfer_seen) == 1
+
+
+async def test_timer_set_without_a_terminal_needs_yes(env, tmp_path, capsys):
+    from test_timer_save import TimerCloud
+
+    env.setattr("sys.stdin.isatty", lambda: False)
+    fake = TimerCloud()
+    argv = [
+        "--store",
+        str(tmp_path / "t.json"),
+        "timer",
+        "set",
+        "main",
+        week_file(tmp_path, monday_at_ten),
+    ]
+    code, _, err = await aquarea(argv, fake, capsys)
+    assert code == 2
+    assert "--yes" in err
+    assert len(fake.transfer_seen) == 1
+
+
+async def test_timer_set_a_week_that_doesnt_fit(env, tmp_path, capsys):
+    from test_timer_save import TimerCloud
+
+    def too_hot(timer):
+        timer[2]["patternList"][1]["tankTemperature"] = 80
+
+    fake = TimerCloud()
+    argv = [
+        "--store",
+        str(tmp_path / "t.json"),
+        "timer",
+        "set",
+        "main",
+        week_file(tmp_path, too_hot),
+        "--yes",
+    ]
+    code, _, err = await aquarea(argv, fake, capsys)
+    assert code == 2
+    assert err == (
+        "aquarea: the week doesn't fit the unit; nothing was saved:\n"
+        "  Wednesday 13:30: tank 80 °C, outside 40 to 65\n"
+    )
+    assert all(t["requestMethod"] == "GET" for t in fake.transfer_seen)
+
+
+@pytest.mark.parametrize(
+    ("content", "says"),
+    [
+        (None, "can't read"),
+        ("{", "isn't JSON"),
+        ("[]", "has no timer"),
+        ('{"timer": []}', "seven days"),
+    ],
+)
+async def test_timer_set_a_file_it_cant_use(env, tmp_path, capsys, content, says):
+    from test_timer_save import TimerCloud
+
+    path = tmp_path / "week.json"
+    if content is not None:
+        path.write_text(content)
+    argv = [
+        "--store",
+        str(tmp_path / "t.json"),
+        "timer",
+        "set",
+        "main",
+        str(path),
+        "--yes",
+    ]
+    code, _, err = await aquarea(argv, TimerCloud(), capsys)
+    assert code == 2
+    assert says in err

@@ -63,6 +63,12 @@ $ aquarea logout
 Logged out: the stored tokens are gone.
 ```
 
+`aquarea timer show main --json > week.json` writes a unit's week to a file;
+`aquarea timer set main week.json` saves it back, after showing what would
+change and asking (`--yes` doesn't ask; `--on` or `--off` says whether the unit
+follows it). The week is checked against the values the unit takes first, and
+read back after.
+
 `aquarea consumption` takes a day (`2026-12-17`, its hours; today by default), a
 month (`2026-12`, its days) or a year (`2026`, its months). The password can
 also come from `$AQUAREA_PASSWORD`. `--store PATH` keeps the

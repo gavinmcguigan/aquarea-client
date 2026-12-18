@@ -8,8 +8,11 @@
                              electricity used: a day's hours (2026-12-17, the
                              default today), a month's days (2026-12) or a
                              year's months (2026)
-    aquarea timer show [UNIT]
-                             each unit's weekly timer
+    aquarea timer show [UNIT] [--json]
+                             each unit's weekly timer (--json: as a file for set)
+    aquarea timer set UNIT FILE [--on | --off] [--yes]
+                             save a weekly timer from a file, after showing what
+                             changes and asking
 
 The email comes from --email or $AQUAREA_EMAIL. The password, asked only
 when signing in needs it, from $AQUAREA_PASSWORD, or typed in.
@@ -18,6 +21,7 @@ when signing in needs it, from $AQUAREA_PASSWORD, or typed in.
 import argparse
 import asyncio
 import getpass
+import json
 import os
 import re
 import sys
@@ -27,11 +31,20 @@ from pathlib import Path
 
 from aquarea_client.consumption import Usage, day_usage, month_usage, year_usage
 from aquarea_client.devices import Device, list_devices
-from aquarea_client.errors import AquareaError
+from aquarea_client.errors import AquareaError, InvalidWeek
 from aquarea_client.session import LoggedIn, Session
 from aquarea_client.status import Direction, Mode, Status, Zone, get_status
 from aquarea_client.store import FileTokenStore, default_path
-from aquarea_client.timer import DAYS, Slot, TimerMode, Week, get_week
+from aquarea_client.timer import (
+    DAYS,
+    Slot,
+    TimerMode,
+    Week,
+    days_to_json,
+    get_week,
+    parse_days,
+    save_week,
+)
 
 HOW = {
     LoggedIn.STORED: "with the stored tokens",
@@ -70,7 +83,16 @@ def parser() -> argparse.ArgumentParser:
     timer_commands = timer.add_subparsers(dest="timer_command", required=True)
     show = timer_commands.add_parser("show", help="each unit's weekly timer")
     show.add_argument("unit", nargs="?", help="one unit, by its name or id")
+    show.add_argument("--json", action="store_true", help="as a file for timer set")
     logged_in.append(show)
+    save = timer_commands.add_parser("set", help="save a weekly timer from a file")
+    save.add_argument("unit", help="the unit, by its name or id")
+    save.add_argument("file", type=Path, help="the week, as timer show --json gives it")
+    on_off = save.add_mutually_exclusive_group()
+    on_off.add_argument("--on", action="store_true", help="the unit follows its timer")
+    on_off.add_argument("--off", action="store_true", help="the unit ignores its timer")
+    save.add_argument("--yes", action="store_true", help="don't ask")
+    logged_in.append(save)
     for command in logged_in:
         command.add_argument("--email", help="the Panasonic ID email ($AQUAREA_EMAIL)")
     return p
@@ -211,7 +233,15 @@ def print_usage(rows: list[Usage], first: str, label: str) -> None:
 
 
 async def timer(args: argparse.Namespace, session: Session, how: LoggedIn) -> None:
+    if args.timer_command == "set":
+        await timer_set(args, session)
+        return
     units = pick(await list_devices(session), args.unit)
+    if args.json:
+        weeks = {u.name or u.id: await get_week(session, u.id) for u in units}
+        files = {name: week_file(week) for name, week in weeks.items()}
+        print(json.dumps(next(iter(files.values())) if args.unit else files, indent=2))
+        return
     for n, unit in enumerate(units):
         if n:
             print()
@@ -219,6 +249,79 @@ async def timer(args: argparse.Namespace, session: Session, how: LoggedIn) -> No
         print(f"{unit.name or unit.id}: timer {'on' if week.on else 'off'}")
         for line in week_lines(week):
             print(line)
+
+
+def week_file(week: Week) -> dict:
+    """A week as timer set reads it: the cloud's own form."""
+    return {"operation": 1 if week.on else 0, "timer": days_to_json(week.days)}
+
+
+def read_week_file(path: Path) -> tuple[bool, tuple[tuple[Slot, ...], ...]]:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except OSError as error:
+        raise UsageError(f"can't read {path}: {error.strerror}") from None
+    except ValueError as error:
+        raise UsageError(f"{path} isn't JSON: {error}") from None
+    if not isinstance(data, dict) or "timer" not in data:
+        raise UsageError(f"{path} has no timer: write it as timer show --json gives it")
+    try:
+        days = parse_days(data["timer"])
+    except AquareaError as error:
+        raise UsageError(f"{path}: {error}") from None
+    return data.get("operation") == 1, days
+
+
+async def timer_set(args: argparse.Namespace, session: Session) -> None:
+    (unit,) = pick(await list_devices(session), args.unit)[:1]
+    on, days = read_week_file(args.file)
+    on = True if args.on else False if args.off else on
+    current = await get_week(session, unit.id)
+    new = Week(on=on, days=days, ranges=current.ranges, raw={})
+    changes = week_changes(current, new)
+    name = unit.name or unit.id
+    if not changes:
+        print(f"{name}: nothing to change.")
+        return
+    print(f"{name}: what would change")
+    for line in changes:
+        print(line)
+    if not args.yes and not confirm(f"Save this to {name}?"):
+        print("Nothing was saved.")
+        return
+    try:
+        await save_week(session, unit, days, on=on)
+    except InvalidWeek as error:
+        raise UsageError(
+            "the week doesn't fit the unit; nothing was saved:\n  "
+            + "\n  ".join(error.problems)
+        ) from None
+    print(f"Saved, and read back the same: {name}'s timer is {'on' if on else 'off'}.")
+
+
+def week_changes(old: Week, new: Week) -> list[str]:
+    lines = []
+    if old.on != new.on:
+        lines.append(
+            f"  timer {'on' if old.on else 'off'} -> {'on' if new.on else 'off'}"
+        )
+    for day, before, after in zip(DAYS, old.days, new.days, strict=True):
+        if before == after:
+            continue
+        lines.append(f"  {day}")
+        lines += [f"    - {slot_line(slot, old)}" for slot in before] or [
+            "    - no changes"
+        ]
+        lines += [f"    + {slot_line(slot, new)}" for slot in after] or [
+            "    + no changes"
+        ]
+    return lines
+
+
+def confirm(question: str) -> bool:
+    if not sys.stdin.isatty():
+        raise UsageError("not asked (no terminal); add --yes to save without asking")
+    return input(f"{question} [y/N] ").strip().lower() in ("y", "yes")
 
 
 TIMER_MODES = {
