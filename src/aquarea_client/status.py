@@ -44,6 +44,35 @@ class Fault:
 
 
 @dataclass(frozen=True, slots=True)
+class Zone:
+    """One heating or cooling zone of a unit.
+
+    Heating is set one of two ways, as the unit is set up: on its compensation
+    curve, heat_target is a shift of the curve (-5 to +5), and heat_range says
+    so; heating direct, it's the water temperature in °C (e.g. 20 to 55).
+    """
+
+    id: int
+    name: str  # the cloud's ("zone1"), not one given in the app
+    on: bool
+    temperature: int | None  # °C now; None without a reading
+    heat_target: int | None
+    heat_range: tuple[int, int] | None
+    cool_target: int | None
+    cool_range: tuple[int, int] | None
+    eco_heat: int | None  # the shifts the eco and comfort buttons make
+    eco_cool: int | None
+    comfort_heat: int | None
+    comfort_cool: int | None
+    raw: dict[str, Any] = field(repr=False, compare=False)
+
+    @property
+    def on_curve(self) -> bool:
+        """Whether heating follows the compensation curve (heat_target a shift)."""
+        return self.heat_range is not None and self.heat_range[0] < 0
+
+
+@dataclass(frozen=True, slots=True)
 class Status:
     device_id: str
     live: bool  # False: the cloud's stored copy, the live read having failed
@@ -58,6 +87,7 @@ class Status:
     force_heater: bool  # the backup heater forced on
     holiday: bool  # the holiday timer on
     faults: tuple[Fault, ...]
+    zones: tuple[Zone, ...]
     raw: dict[str, Any] = field(repr=False, compare=False)
 
 
@@ -93,6 +123,40 @@ def _faults(raw: Any) -> tuple[Fault, ...]:
     )
 
 
+def _range(raw: dict[str, Any], low: str, high: str) -> tuple[int, int] | None:
+    bottom, top = _int(raw, low), _int(raw, high)
+    return (bottom, top) if bottom is not None and top is not None else None
+
+
+def _zone(raw: dict[str, Any]) -> Zone | None:
+    zone_id = _int(raw, "zoneId")
+    if zone_id is None:
+        return None
+    name = raw.get("zoneName")
+    return Zone(
+        id=zone_id,
+        name=name if isinstance(name, str) else "",
+        on=_int(raw, "operationStatus") == 1,
+        temperature=_temperature(raw, "temperatureNow"),
+        heat_target=_int(raw, "heatSet"),
+        heat_range=_range(raw, "heatMin", "heatMax"),
+        cool_target=_int(raw, "coolSet"),
+        cool_range=_range(raw, "coolMin", "coolMax"),
+        eco_heat=_int(raw, "ecoHeat"),
+        eco_cool=_int(raw, "ecoCool"),
+        comfort_heat=_int(raw, "comfortHeat"),
+        comfort_cool=_int(raw, "comfortCool"),
+        raw=raw,
+    )
+
+
+def _zones(raw: Any) -> tuple[Zone, ...]:
+    if not isinstance(raw, list):
+        return ()
+    zones = (_zone(zone) for zone in raw if isinstance(zone, dict))
+    return tuple(zone for zone in zones if zone is not None)
+
+
 def parse_status(device_id: str, answer: Any, *, live: bool = True) -> Status:
     """A status answer (see examples/status_main.json) as a Status."""
     raw = answer.get("status") if isinstance(answer, dict) else None
@@ -113,6 +177,7 @@ def parse_status(device_id: str, answer: Any, *, live: bool = True) -> Status:
         force_heater=_int(raw, "forceHeater") == 1,
         holiday=_int(raw, "holidayTimer") == 1,
         faults=_faults(raw.get("faultStatus")),
+        zones=_zones(raw.get("zoneStatus")),
         raw=raw,
     )
 

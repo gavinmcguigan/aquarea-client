@@ -141,3 +141,43 @@ async def test_no_stored_when_asked_not_to():
     fake = FakeCloud(transfers={LIVE: (400, {"code": 4008, "message": "x"})})
     with pytest.raises(ApiError):
         await fetch(fake, stored_if_live_fails=False)
+
+
+def test_a_real_zone_on_its_curve():
+    (zone,) = parse_status(MAIN, example("status_main.json")).zones
+    assert (zone.id, zone.name, zone.on, zone.temperature) == (1, "zone1", True, 32)
+    assert zone.on_curve
+    assert (zone.heat_target, zone.heat_range) == (2, (-5, 5))
+    assert (zone.cool_target, zone.cool_range) == (7, (5, 20))
+    assert (zone.eco_heat, zone.eco_cool) == (-5, 5)
+    assert (zone.comfort_heat, zone.comfort_cool) == (5, -5)
+    assert zone.raw["zoneSensor"] == 0
+
+
+def test_the_other_units_zone_named_otherwise():
+    (zone,) = parse_status("B000000002", example("status_secondary.json")).zones
+    assert (zone.id, zone.name) == (1, "zone2")
+
+
+def test_a_zone_heating_direct():
+    answer = example("status_main.json")
+    answer["status"]["zoneStatus"][0].update(heatMin=20, heatMax=55, heatSet=40)
+    (zone,) = parse_status(MAIN, answer).zones
+    assert not zone.on_curve
+    assert (zone.heat_target, zone.heat_range) == (40, (20, 55))
+
+
+def test_a_zone_off_without_a_reading():
+    answer = example("status_main.json")
+    answer["status"]["zoneStatus"][0].update(operationStatus=0, temperatureNow=126)
+    del answer["status"]["zoneStatus"][0]["heatMax"]
+    (zone,) = parse_status(MAIN, answer).zones
+    assert not zone.on
+    assert zone.temperature is None
+    assert zone.heat_range is None and not zone.on_curve
+
+
+def test_odd_zones_passed_over():
+    s = status(zoneStatus=[None, {"zoneName": "no id"}, {"zoneId": 2}])
+    assert [z.id for z in s.zones] == [2]
+    assert status(zoneStatus=None).zones == ()
