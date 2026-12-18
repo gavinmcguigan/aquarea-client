@@ -1,0 +1,11 @@
+[project]
+name = "aquarea-client"
+version = "0.1.0"
+description = "A client for Panasonic Aquarea heat pumps through Panasonic's cloud: status, consumption, control and weekly timers"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = []
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"

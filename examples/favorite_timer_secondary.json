@@ -1,0 +1,335 @@
+{
+  "apiName": "/remote/v1/api/data/weeklyTimer/favoriteTimer?gwid=B000000002",
+  "http": 200,
+  "body": {
+    "favoriteTimerList": [
+      {
+        "name": "Schedule 1",
+        "weeklyTimerList": [
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          },
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          },
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          },
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          },
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          },
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          },
+          {
+            "patternList": [
+              {
+                "mode": 2,
+                "startTime": "00:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "07:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "12:00",
+                "zone1Cool": 7,
+                "zone1Heat": 45,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "18:00",
+                "zone1Cool": 7,
+                "zone1Heat": 40,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "21:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              },
+              {
+                "mode": 2,
+                "startTime": "23:00",
+                "zone1Cool": 7,
+                "zone1Heat": 35,
+                "zone1OnOff": 1
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
